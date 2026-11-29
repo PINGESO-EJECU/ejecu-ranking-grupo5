@@ -1,4 +1,4 @@
-FROM --platform=$BUILDPLATFORM node:22.22.0-alpine3.23@sha256:e4bf2a82ad0a4037d28035ae71529873c069b13eb0455466ae0bc13363826e34 AS web
+FROM --platform=$BUILDPLATFORM node:25.9.0-alpine3.23@sha256:bdf2cca6fe3dabd014ea60163eca3f0f7015fbd5c7ee1b0e9ccb4ced6eb02ef4 AS web
 WORKDIR /src
 RUN npm install --global --ignore-scripts pnpm@10.13.1
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml .npmrc ./

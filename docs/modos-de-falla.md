@@ -1,6 +1,7 @@
-# Modos de falla técnicos — Hito 0
+# Modos de falla
 
-Este esqueleto no define el servicio ni reemplaza el contrato funcional de Manuel.
+## Base técnica
+
 Las pruebas deben fallar cuando no exista PostgreSQL real; no usan una base simulada.
 
 | Falla                                              | Protección                                             | Verificación prevista                                        |
@@ -19,6 +20,14 @@ Las pruebas deben fallar cuando no exista PostgreSQL real; no usan una base simu
 Pendiente del equipo: modos de falla de negocio, concurrencia sobre datos, matriz por rol,
 idempotencia, validaciones y pruebas de mutación de esas protecciones. El e2e técnico no
 acredita esos requisitos funcionales.
+
+## Consultas de ranking y rentabilidad
+
+- **Rango invertido:** rechazar con 400 y un detalle RFC 9457. Las fechas inválidas se rechazan durante la validación.
+- **Costo desconocido:** mostrar el ingreso disponible y devolver costo y margen nulos. El total debe señalar que el resultado está incompleto.
+- **Venta anulada incluida:** acordar con G9 cómo reconocer las anulaciones y probar que queden fuera de las métricas cuando se integre la lógica.
+- **Venta importada dos veces:** aplicar una restricción única y verificar que dos sincronizaciones simultáneas produzcan un solo registro.
+- **G9 no disponible:** limitar el tiempo de espera y definir cuándo responder con datos persistidos o devolver 503. Un fallo de G9 no debe aparentar un período sin ventas.
 
 ## Límites de archivos y arranque
 

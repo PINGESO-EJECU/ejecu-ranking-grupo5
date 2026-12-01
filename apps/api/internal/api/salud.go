@@ -49,5 +49,6 @@ func Nueva(base Comprobador, ambiente string, ejemplos ...*service.EjemploServic
 	if len(ejemplos) > 0 {
 		registrarEjemplos(contrato, ejemplos[0])
 	}
+	registrarRentabilidad(contrato, ambiente)
 	return mux, contrato
 }

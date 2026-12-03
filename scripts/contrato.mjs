@@ -1,9 +1,12 @@
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, writeFileSync, statSync, readFileSync } from 'node:fs'
-function ejecutar(cmd, args) {
-  const r = spawnSync(cmd, args, { encoding: 'utf8' })
+function ejecutar(cmd, args, binario = false) {
+  const r = spawnSync(cmd, args, { encoding: binario ? 'buffer' : 'utf8' })
   if (r.error) throw r.error
-  if (r.status !== 0) throw new Error(`${cmd} falló (${r.status}): ${r.stderr}`)
+  if (r.status !== 0) {
+    const error = binario ? r.stderr?.toString('utf8') : r.stderr
+    throw new Error(`${cmd} fall�� (${r.status}): ${error}`)
+  }
   return r.stdout
 }
 if (process.argv[2] === 'generated') {
@@ -47,7 +50,7 @@ if (process.argv[2] === 'generated') {
     mkdirSync('.tmp', { recursive: true })
     writeFileSync(
       '.tmp/openapi-base.yaml',
-      ejecutar('git', ['show', `${base}:contracts/openapi.yaml`]),
+      ejecutar('git', ['show', `${base}:contracts/openapi.yaml`], true),
     )
     const version = process.env.OASDIFF_VERSION
     if (version !== 'v1.35.0') throw new Error('OASDIFF_VERSION debe ser v1.35.0')

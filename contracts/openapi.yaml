@@ -11,7 +11,7 @@ components:
           readOnly: true
           type: string
         descripcion:
-          description: Descripci├│n del ejemplo
+          description: Descripción del ejemplo
           maxLength: 500
           type: string
         nombre:
@@ -33,15 +33,15 @@ components:
           readOnly: true
           type: string
         creadoEn:
-          description: Fecha de creaci├│n
+          description: Fecha de creación
           format: date-time
           type: string
         descripcion:
-          description: Descripci├│n del ejemplo
+          description: Descripción del ejemplo
           maxLength: 500
           type: string
         id:
-          description: Identificador ├║nico del ejemplo
+          description: Identificador único del ejemplo
           format: uuid
           type: string
         nombre:
@@ -136,7 +136,7 @@ components:
       additionalProperties: false
       properties:
         costos_clp:
-          description: Null si falta el costo hist├│rico
+          description: Null si falta el costo histórico
           format: int64
           type:
             - integer
@@ -211,7 +211,7 @@ components:
           format: int64
           type: integer
         resultado_total_clp:
-          description: Suma de m├írgenes como propuesta; null si faltan costos
+          description: Suma de márgenes como propuesta; null si faltan costos
           format: int64
           type:
             - integer
@@ -246,7 +246,7 @@ components:
       name: sesion
       type: apiKey
 info:
-  title: Base t├®cnica PINGESO
+  title: Base técnica PINGESO
   version: 0.0.0
 openapi: 3.1.0
 paths:
@@ -322,13 +322,13 @@ paths:
               - "2026-11-30"
             format: date
             type: string
-        - description: M├íximo de productos en el ranking
+        - description: Máximo de productos en el ranking
           explode: false
           in: query
           name: limite
           schema:
             default: 10
-            description: M├íximo de productos en el ranking
+            description: Máximo de productos en el ranking
             format: int64
             maximum: 100
             minimum: 1
@@ -472,7 +472,7 @@ paths:
         - Rentabilidad
   /api/v1/rentabilidad/total:
     get:
-      description: La suma de m├írgenes es provisional. Si falta un costo, el costo total y el resultado son null.
+      description: La suma de márgenes es provisional. Si falta un costo, el costo total y el resultado son null.
       operationId: obtenerRentabilidadTotal
       parameters:
         - description: Fecha inicial inclusiva en America/Santiago
@@ -544,7 +544,7 @@ paths:
           description: Service Unavailable
       security:
         - sesion: []
-      summary: Consulta el resumen de rentabilidad del per├¡odo
+      summary: Consulta el resumen de rentabilidad del período
       tags:
         - Rentabilidad
   /healthz:

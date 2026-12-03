@@ -70,8 +70,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Consulta el resumen de rentabilidad del per├¡odo
-         * @description La suma de m├írgenes es provisional. Si falta un costo, el costo total y el resultado son null.
+         * Consulta el resumen de rentabilidad del período
+         * @description La suma de márgenes es provisional. Si falta un costo, el costo total y el resultado son null.
          */
         get: operations["obtenerRentabilidadTotal"];
         put?: never;
@@ -127,7 +127,7 @@ export interface components {
              * @example https://example.com/api/schemas/CrearEjemploEntradaBody.json
              */
             readonly $schema?: string;
-            /** @description Descripci├│n del ejemplo */
+            /** @description Descripción del ejemplo */
             descripcion?: string;
             /** @description Nombre del ejemplo */
             nombre: string;
@@ -141,14 +141,14 @@ export interface components {
             readonly $schema?: string;
             /**
              * Format: date-time
-             * @description Fecha de creaci├│n
+             * @description Fecha de creación
              */
             creadoEn: string;
-            /** @description Descripci├│n del ejemplo */
+            /** @description Descripción del ejemplo */
             descripcion: string;
             /**
              * Format: uuid
-             * @description Identificador ├║nico del ejemplo
+             * @description Identificador único del ejemplo
              */
             id: string;
             /** @description Nombre del ejemplo */
@@ -214,7 +214,7 @@ export interface components {
         MargenProducto: {
             /**
              * Format: int64
-             * @description Null si falta el costo hist├│rico
+             * @description Null si falta el costo histórico
              */
             costos_clp: number | null;
             /** Format: int64 */
@@ -259,7 +259,7 @@ export interface components {
             ingresos_totales_clp: number;
             /**
              * Format: int64
-             * @description Suma de m├írgenes como propuesta; null si faltan costos
+             * @description Suma de márgenes como propuesta; null si faltan costos
              */
             resultado_total_clp: number | null;
         };
@@ -360,7 +360,7 @@ export interface operations {
                  * @example 2026-11-30
                  */
                 hasta: string;
-                /** @description M├íximo de productos en el ranking */
+                /** @description Máximo de productos en el ranking */
                 limite?: number;
             };
             header?: never;

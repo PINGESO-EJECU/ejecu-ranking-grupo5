@@ -2,6 +2,7 @@ import { delay, http, HttpResponse } from 'msw'
 
 import type { CrearEjemplo, Ejemplo } from '../componentes/ejemplos/ejemplos.api'
 import { ejemplosIniciales } from './datos'
+import { handlersRentabilidad } from './rentabilidad'
 
 let ejemplos: Ejemplo[] = [...ejemplosIniciales]
 export function reiniciarEjemplos() {
@@ -12,6 +13,9 @@ const origen = typeof window === 'undefined' ? 'http://localhost' : window.locat
 const rutaEjemplos = `${origen}/api/v1/ejemplos`
 
 export const handlers = [
+  ...handlersRentabilidad(
+    import.meta.env.VITE_API_URL?.trim().replace(/\/$/, '') || origen,
+  ),
   http.get(rutaEjemplos, async () => {
     await delay(250)
     return HttpResponse.json({ ejemplos })

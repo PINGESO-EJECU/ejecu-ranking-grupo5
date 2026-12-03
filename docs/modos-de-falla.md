@@ -1,6 +1,7 @@
-# Modos de falla técnicos — Hito 0
+# Modos de falla
 
-Este esqueleto no define el servicio ni reemplaza el contrato funcional de Manuel.
+## Base técnica
+
 Las pruebas deben fallar cuando no exista PostgreSQL real; no usan una base simulada.
 
 | Falla                                              | Protección                                             | Verificación prevista                                        |
@@ -16,9 +17,23 @@ Las pruebas deben fallar cuando no exista PostgreSQL real; no usan una base simu
 | API expuesta sin migrar                            | Compose espera salida exitosa de migrate               | Compose completo y migración PostgreSQL real aprobados       |
 | Proxy web sin backend                              | Timeout y respuesta 502 genérica                       | Prueba del servidor SPA                                      |
 
-Pendiente del equipo: modos de falla de negocio, concurrencia sobre datos, matriz por rol,
+Pendiente del equipo: concurrencia sobre datos, matriz por rol,
 idempotencia, validaciones y pruebas de mutación de esas protecciones. El e2e técnico no
 acredita esos requisitos funcionales.
+
+## Consultas de ranking y rentabilidad
+
+| Escenario                 | Comportamiento esperado                                                                                                                                                                     | Cómo comprobarlo                                                                                                                                                   |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Venta anulada contada     | Excluirla de unidades e importes una vez acordado con G9 qué estados y cambios representan una anulación.                                                                                   | Incluir una venta vigente y otra anulada. Comparar ranking, margen y total con el cálculo de la venta vigente. Repetir después de recibir una anulación posterior. |
+| Venta importada dos veces | Guardar la venta y sus líneas de forma idempotente. La clave de cada línea debe basarse en lo que garantice el contrato de G9.                                                              | Repetir una página de ventas y lanzar dos sincronizaciones concurrentes. Verificar que no aumenten las unidades ni los importes.                                   |
+| Costo desconocido         | Conservar los ingresos. Mostrar costo, margen y porcentaje como no disponibles donde correspondan. Si falta un costo necesario para el total, el resultado es incompleto.                   | Combinar una línea con costo conocido y otra sin costo. Comprobar que el cero se distinga de un valor nulo.                                                        |
+| G9 caído o lento          | Aplicar un tiempo de espera. Si no hay datos utilizables, responder 503. Sigue pendiente acordar si se permite servir la última copia disponible y cómo informar su antigüedad.             | Simular un timeout con y sin datos persistidos. La interfaz debe distinguir el error de un período sin ventas y permitir reintentar.                               |
+| Rango de fechas invertido | La interfaz avisa antes de consultar. Una llamada directa con fechas válidas invertidas devuelve 400 con detalle RFC 9457. Las fechas ausentes o mal formadas se rechazan en la validación. | Consultar con `hasta < desde` y con `hasta = desde`. El mismo día es un rango inclusivo válido.                                                                    |
+
+Los escenarios de sincronización quedan como criterios de verificación para cuando exista
+persistencia real. Los mocks permiten revisar el rango, los costos nulos y la respuesta
+del frontend ante un error, sin depender de los servicios externos.
 
 ## Límites de archivos y arranque
 

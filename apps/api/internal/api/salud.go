@@ -17,7 +17,7 @@ type Salud struct {
 	}
 }
 
-func Nueva(base Comprobador, ambiente string, ejemplos ...*service.EjemploServicio) (*http.ServeMux, huma.API) {
+func Nueva(base Comprobador, ambiente string, ejemplos *service.EjemploServicio, analitica *service.AnaliticaServicio) (*http.ServeMux, huma.API) {
 	mux := http.NewServeMux()
 	config := huma.DefaultConfig("Base técnica PINGESO", "0.0.0")
 	config.DocsPath = "/api/docs"
@@ -46,9 +46,11 @@ func Nueva(base Comprobador, ambiente string, ejemplos ...*service.EjemploServic
 		salida.Body.Estado = "ok"
 		return salida, nil
 	})
-	if len(ejemplos) > 0 {
-		registrarEjemplos(contrato, ejemplos[0])
+	if ejemplos != nil {
+		registrarEjemplos(contrato, ejemplos)
 	}
-	registrarRentabilidad(contrato, ambiente)
+	if analitica != nil {
+		registrarAnalitica(contrato, analitica)
+	}
 	return mux, contrato
 }

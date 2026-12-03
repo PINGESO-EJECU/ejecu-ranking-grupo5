@@ -169,6 +169,34 @@ func TestCalcularMargenesUsaCostoHistoricoYExcluyeNoElegibles(t *testing.T) {
 	}
 }
 
+func TestCalcularMargenesConservaIngresosCuandoFaltaElCosto(t *testing.T) {
+	almacen := &almacenResultadosFalso{}
+	productos := productosFalsos{productos: []clientes.Producto{
+		productoDePrueba("p1", "A-000001", true),
+	}}
+	ventas := ventasFalsas{ventas: []clientes.Venta{
+		ventaDePrueba("v1", inicioPeriodo.Add(time.Hour),
+			detalleDePrueba("p1", 1, 0, 300),
+		),
+	}}
+	servicio := servicioDePrueba(almacen, productos, ventas)
+
+	resultado, err := servicio.CalcularMargenes(context.Background(), inicioPeriodo, finPeriodo, 0)
+	if err != nil {
+		t.Fatalf("CalcularMargenes devolvió error: %v", err)
+	}
+	if resultado.CostoConocido {
+		t.Fatal("el total no debería tener costo conocido")
+	}
+	if len(resultado.Productos) != 1 || resultado.Productos[0].CostoConocido {
+		t.Fatalf("se esperaba un producto con costo desconocido: %+v", resultado.Productos)
+	}
+	producto := resultado.Productos[0]
+	if producto.Ingresos != 300 || producto.Unidades != 1 || producto.Costo != 0 {
+		t.Fatalf("ingresos o unidades inesperados: %+v", producto)
+	}
+}
+
 func TestCalcularRentabilidadRespetaElPeriodoYElEstado(t *testing.T) {
 	almacen := &almacenResultadosFalso{}
 	productos := productosFalsos{productos: []clientes.Producto{

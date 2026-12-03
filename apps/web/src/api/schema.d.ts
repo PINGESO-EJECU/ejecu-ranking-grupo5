@@ -31,7 +31,7 @@ export interface paths {
         };
         /**
          * Consulta el ranking de productos
-         * @description Orden descendente por unidades vendidas y ascendente por UUID en caso de empate. Respuesta simulada fuera de producción hasta integrar los datos reales.
+         * @description Orden descendente por unidades vendidas y ascendente por UUID en caso de empate.
          */
         get: operations["obtenerRankingProductos"];
         put?: never;
@@ -51,7 +51,7 @@ export interface paths {
         };
         /**
          * Consulta ingresos, costos y margen por producto
-         * @description Montos en CLP. Falta acordar el tratamiento de IVA, descuentos y estados de ventas con G9. Respuesta simulada fuera de producción hasta integrar los datos reales.
+         * @description Montos en CLP. Falta acordar el tratamiento de IVA, descuentos y estados de ventas con G9.
          */
         get: operations["obtenerMargenesPorProducto"];
         put?: never;
@@ -70,8 +70,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Consulta el resumen de rentabilidad del período
-         * @description La suma de márgenes es provisional. Si falta un costo, el costo total y el resultado son null. Respuesta simulada fuera de producción hasta integrar los datos reales.
+         * Consulta el resumen de rentabilidad del per├¡odo
+         * @description La suma de m├írgenes es provisional. Si falta un costo, el costo total y el resultado son null.
          */
         get: operations["obtenerRentabilidadTotal"];
         put?: never;
@@ -127,7 +127,7 @@ export interface components {
              * @example https://example.com/api/schemas/CrearEjemploEntradaBody.json
              */
             readonly $schema?: string;
-            /** @description Descripción del ejemplo */
+            /** @description Descripci├│n del ejemplo */
             descripcion?: string;
             /** @description Nombre del ejemplo */
             nombre: string;
@@ -141,14 +141,14 @@ export interface components {
             readonly $schema?: string;
             /**
              * Format: date-time
-             * @description Fecha de creación
+             * @description Fecha de creaci├│n
              */
             creadoEn: string;
-            /** @description Descripción del ejemplo */
+            /** @description Descripci├│n del ejemplo */
             descripcion: string;
             /**
              * Format: uuid
-             * @description Identificador único del ejemplo
+             * @description Identificador ├║nico del ejemplo
              */
             id: string;
             /** @description Nombre del ejemplo */
@@ -214,7 +214,7 @@ export interface components {
         MargenProducto: {
             /**
              * Format: int64
-             * @description Null si falta el costo histórico
+             * @description Null si falta el costo hist├│rico
              */
             costos_clp: number | null;
             /** Format: int64 */
@@ -259,7 +259,7 @@ export interface components {
             ingresos_totales_clp: number;
             /**
              * Format: int64
-             * @description Suma de márgenes como propuesta; null si faltan costos
+             * @description Suma de m├írgenes como propuesta; null si faltan costos
              */
             resultado_total_clp: number | null;
         };
@@ -360,7 +360,7 @@ export interface operations {
                  * @example 2026-11-30
                  */
                 hasta: string;
-                /** @description Máximo de productos en el ranking */
+                /** @description M├íximo de productos en el ranking */
                 limite?: number;
             };
             header?: never;

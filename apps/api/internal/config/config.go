@@ -5,23 +5,26 @@ import (
 	"fmt"
 	"net/url"
 	"os"
+	"strings"
 	"time"
 )
 
 // Config reúne las variables de entorno del DAS §5. El puerto interno es
 // siempre 8080, por eso no se guarda.
 type Config struct {
-	Entorno     string
-	DatabaseURL string
-	AuthJWKSURL string
-	FrontendURL string
-	ZonaHoraria string
+	Entorno      string
+	DatabaseURL  string
+	AuthJWKSURL  string
+	FrontendURL  string
+	ZonaHoraria  string
+	ProductosURL string
+	VentasURL    string
 }
 
 // Cargar valida la configuración al arrancar; cualquier error debe terminar el
 // proceso. Los mensajes no incluyen valores para no filtrar credenciales.
 func Cargar() (Config, error) {
-	for _, clave := range []string{"API_PORT", "API_ENV", "DATABASE_URL", "FRONTEND_URL", "TZ"} {
+	for _, clave := range []string{"API_PORT", "API_ENV", "DATABASE_URL", "FRONTEND_URL", "TZ", "PRODUCTOS_URL", "VENTAS_URL"} {
 		if os.Getenv(clave) == "" {
 			return Config{}, fmt.Errorf("falta %s", clave)
 		}
@@ -30,11 +33,13 @@ func Cargar() (Config, error) {
 		return Config{}, errors.New("API_PORT debe ser 8080")
 	}
 	cfg := Config{
-		Entorno:     os.Getenv("API_ENV"),
-		DatabaseURL: os.Getenv("DATABASE_URL"),
-		AuthJWKSURL: os.Getenv("AUTH_JWKS_URL"),
-		FrontendURL: os.Getenv("FRONTEND_URL"),
-		ZonaHoraria: os.Getenv("TZ"),
+		Entorno:      os.Getenv("API_ENV"),
+		DatabaseURL:  os.Getenv("DATABASE_URL"),
+		AuthJWKSURL:  os.Getenv("AUTH_JWKS_URL"),
+		FrontendURL:  os.Getenv("FRONTEND_URL"),
+		ZonaHoraria:  os.Getenv("TZ"),
+		ProductosURL: strings.TrimRight(os.Getenv("PRODUCTOS_URL"), "/"),
+		VentasURL:    strings.TrimRight(os.Getenv("VENTAS_URL"), "/"),
 	}
 	if cfg.Entorno != "dev" && cfg.Entorno != "test" && cfg.Entorno != "prod" {
 		return Config{}, errors.New("API_ENV inválido")
@@ -44,6 +49,12 @@ func Cargar() (Config, error) {
 	}
 	if _, err := time.LoadLocation(cfg.ZonaHoraria); err != nil {
 		return Config{}, errors.New("TZ inválido")
+	}
+	if !urlHTTP(cfg.ProductosURL) {
+		return Config{}, errors.New("PRODUCTOS_URL inválido")
+	}
+	if !urlHTTP(cfg.VentasURL) {
+		return Config{}, errors.New("VENTAS_URL inválido")
 	}
 	if cfg.AuthJWKSURL == "" {
 		if cfg.Entorno == "prod" {

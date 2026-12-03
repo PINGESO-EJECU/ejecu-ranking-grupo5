@@ -36,6 +36,8 @@ services:
       # Vacío solo en dev/test; en prod la API no arranca sin JWKS.
       AUTH_JWKS_URL: ${AUTH_JWKS_URL:-}
       TZ: America/Santiago
+      PRODUCTOS_URL: ${PRODUCTOS_URL:?Completar .env}
+      VENTAS_URL: ${VENTAS_URL:?Completar .env}
     ports: ['127.0.0.1:${BACKEND_PORT:?Definir 51N1}:8080']
     depends_on:
       migrate: { condition: service_completed_successfully }

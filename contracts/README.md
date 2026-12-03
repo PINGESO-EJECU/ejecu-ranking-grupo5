@@ -11,36 +11,33 @@ El contrato se genera desde los structs Huma:
 pnpm codegen:contrato
 ```
 
-Eso escribe `contracts/openapi.yaml`. El archivo generado debe revisarlo y
-validarlo el integrante encargado del contrato antes de commitearlo.
-
-Luego, los tipos TypeScript se generan con:
+Eso escribe `contracts/openapi.yaml`. Luego, los tipos TypeScript se generan con:
 
 ```powershell
 pnpm codegen:tipos
 ```
 
-## Estado actual del prototipo
+## Contrato vigente
 
-El prototipo no commitea `openapi.yaml` porque esa parte está asignada a otro
-integrante. El frontend usa tipos en `apps/web/src/api/esquema.ts`.
-
-El contrato propio cubre:
+El contrato de rentabilidad es la fuente de verdad para este módulo:
 
 - `GET /api/v1/rankings/productos?desde&hasta&limite`
-- `GET /api/v1/margenes/productos?desde&hasta&limite`
-- `GET /api/v1/rentabilidades?desde&hasta`
+- `GET /api/v1/rentabilidad/productos?desde&hasta&incluir_porcentaje`
+- `GET /api/v1/rentabilidad/total?desde&hasta`
 
-Los períodos usan RFC 3339 con extremo superior exclusivo `[desde, hasta)`.
+Los períodos usan fechas `YYYY-MM-DD` inclusivas en `America/Santiago` y los
+montos se expresan en CLP. El porcentaje de margen solo se incluye cuando se
+solicita con `incluir_porcentaje=true`; puede ser `null` si falta el costo o los
+ingresos son cero.
 
 ## Contratos externos
 
 Los contratos fijados son:
 
-- `externos/productos.yaml`: copia de `contracts/openapi.yaml` del Grupo 3
-  (`ejecu-productos`). Se usa `GET /api/productos`.
-- `externos/ventas.yaml`: copia de `contracts/openapi.yaml` del Grupo 9
-  (`ejecu-registro-ventas`). Se usa `GET /api/ventas`.
+- `externos/grupo-3-productos.yaml`: contrato del Grupo 3. Se usa
+  `GET /api/productos`.
+- `externos/grupo-9-ventas.yaml`: contrato del Grupo 9. Se usa
+  `GET /api/ventas`.
 
 No se editan en este repositorio. Si un proveedor cambia su contrato, se copia la
 nueva revisión acordada y se ajustan los clientes tipados en

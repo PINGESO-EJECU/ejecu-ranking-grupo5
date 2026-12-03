@@ -11,7 +11,7 @@ components:
           readOnly: true
           type: string
         descripcion:
-          description: Descripción del ejemplo
+          description: Descripci├│n del ejemplo
           maxLength: 500
           type: string
         nombre:
@@ -33,15 +33,15 @@ components:
           readOnly: true
           type: string
         creadoEn:
-          description: Fecha de creación
+          description: Fecha de creaci├│n
           format: date-time
           type: string
         descripcion:
-          description: Descripción del ejemplo
+          description: Descripci├│n del ejemplo
           maxLength: 500
           type: string
         id:
-          description: Identificador único del ejemplo
+          description: Identificador ├║nico del ejemplo
           format: uuid
           type: string
         nombre:
@@ -136,7 +136,7 @@ components:
       additionalProperties: false
       properties:
         costos_clp:
-          description: Null si falta el costo histórico
+          description: Null si falta el costo hist├│rico
           format: int64
           type:
             - integer
@@ -211,7 +211,7 @@ components:
           format: int64
           type: integer
         resultado_total_clp:
-          description: Suma de márgenes como propuesta; null si faltan costos
+          description: Suma de m├írgenes como propuesta; null si faltan costos
           format: int64
           type:
             - integer
@@ -246,7 +246,7 @@ components:
       name: sesion
       type: apiKey
 info:
-  title: Base técnica PINGESO
+  title: Base t├®cnica PINGESO
   version: 0.0.0
 openapi: 3.1.0
 paths:
@@ -295,7 +295,7 @@ paths:
         - Ejemplos
   /api/v1/rankings/productos:
     get:
-      description: Orden descendente por unidades vendidas y ascendente por UUID en caso de empate. Respuesta simulada fuera de producción hasta integrar los datos reales.
+      description: Orden descendente por unidades vendidas y ascendente por UUID en caso de empate.
       operationId: obtenerRankingProductos
       parameters:
         - description: Fecha inicial inclusiva en America/Santiago
@@ -322,13 +322,13 @@ paths:
               - "2026-11-30"
             format: date
             type: string
-        - description: Máximo de productos en el ranking
+        - description: M├íximo de productos en el ranking
           explode: false
           in: query
           name: limite
           schema:
             default: 10
-            description: Máximo de productos en el ranking
+            description: M├íximo de productos en el ranking
             format: int64
             maximum: 100
             minimum: 1
@@ -385,7 +385,7 @@ paths:
         - Ranking
   /api/v1/rentabilidad/productos:
     get:
-      description: Montos en CLP. Falta acordar el tratamiento de IVA, descuentos y estados de ventas con G9. Respuesta simulada fuera de producción hasta integrar los datos reales.
+      description: Montos en CLP. Falta acordar el tratamiento de IVA, descuentos y estados de ventas con G9.
       operationId: obtenerMargenesPorProducto
       parameters:
         - description: Fecha inicial inclusiva en America/Santiago
@@ -472,7 +472,7 @@ paths:
         - Rentabilidad
   /api/v1/rentabilidad/total:
     get:
-      description: La suma de márgenes es provisional. Si falta un costo, el costo total y el resultado son null. Respuesta simulada fuera de producción hasta integrar los datos reales.
+      description: La suma de m├írgenes es provisional. Si falta un costo, el costo total y el resultado son null.
       operationId: obtenerRentabilidadTotal
       parameters:
         - description: Fecha inicial inclusiva en America/Santiago
@@ -544,7 +544,7 @@ paths:
           description: Service Unavailable
       security:
         - sesion: []
-      summary: Consulta el resumen de rentabilidad del período
+      summary: Consulta el resumen de rentabilidad del per├¡odo
       tags:
         - Rentabilidad
   /healthz:

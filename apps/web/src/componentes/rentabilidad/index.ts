@@ -1,1 +1,0 @@
-export { Rentabilidad } from "./Rentabilidad";

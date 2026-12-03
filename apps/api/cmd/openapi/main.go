@@ -7,7 +7,7 @@ import (
 )
 
 func main() {
-	_, contrato := api.Nueva(nil, "dev", service.Nuevo(nil))
+	_, contrato := api.Nueva(nil, "dev", service.Nuevo(nil), service.NuevaAnalitica(nil, nil, nil, nil))
 	datos, err := contrato.OpenAPI().YAML()
 	if err != nil {
 		panic(err)

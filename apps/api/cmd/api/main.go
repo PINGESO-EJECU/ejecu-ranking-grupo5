@@ -14,6 +14,7 @@ import (
 	_ "time/tzdata"
 
 	"github.com/danieldiaz77-LAB/pingeso-grupo5/apps/api/internal/api"
+	"github.com/danieldiaz77-LAB/pingeso-grupo5/apps/api/internal/clientes"
 	"github.com/danieldiaz77-LAB/pingeso-grupo5/apps/api/internal/config"
 	"github.com/danieldiaz77-LAB/pingeso-grupo5/apps/api/internal/repository"
 	"github.com/danieldiaz77-LAB/pingeso-grupo5/apps/api/internal/service"
@@ -54,12 +55,19 @@ func ejecutar() error {
 		return errors.New("DATABASE_URL inválido")
 	}
 	defer base.Close()
-	mux, _ := api.Nueva(base, cfg.Entorno, service.Nuevo(store.Nuevo(repository.New(base))))
+	consultas := repository.New(base)
+	analitica := service.NuevaAnalitica(
+		store.NuevoResultados(consultas),
+		clientes.NuevoClienteProductos(cfg.ProductosURL),
+		clientes.NuevoClienteVentas(cfg.VentasURL),
+		nil,
+	)
+	mux, _ := api.Nueva(base, cfg.Entorno, service.Nuevo(store.Nuevo(consultas)), analitica)
 	protegido, err := api.Proteger(ctx, cfg.AuthJWKSURL, mux)
 	if err != nil {
 		return errors.New("AUTH_JWKS_URL inválido")
 	}
-	servidor := &http.Server{Addr: ":8080", Handler: registrar(api.Recuperar(protegido)), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 10 * time.Second, IdleTimeout: 60 * time.Second}
+	servidor := &http.Server{Addr: ":8080", Handler: registrar(api.Recuperar(api.ConCredencial(protegido))), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 10 * time.Second, IdleTimeout: 60 * time.Second}
 	resultado := make(chan error, 1)
 	go func() { resultado <- servidor.ListenAndServe() }()
 	slog.Info("API iniciada", "servicio", "base-tecnica", "version", version)
@@ -95,6 +103,7 @@ func registrar(siguiente http.Handler) http.Handler {
 			id = hex.EncodeToString(bytes)
 		}
 		w.Header().Set("X-Request-Id", id)
+		r.Header.Set("X-Request-Id", id)
 		salida := &respuesta{ResponseWriter: w, estado: 200}
 		siguiente.ServeHTTP(salida, r)
 		slog.Info("request", "servicio", "base-tecnica", "version", version, "request_id", id, "metodo", r.Method, "ruta", r.URL.Path, "estado", salida.estado, "duracion_ms", time.Since(inicio).Milliseconds())

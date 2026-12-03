@@ -104,6 +104,7 @@ type Margenes struct {
 	VentasConsideradas   int64            `json:"ventasConsideradas"`
 	UnidadesConsideradas int64            `json:"unidadesConsideradas"`
 	Omitidos             int64            `json:"omitidos"`
+	CostoConocido        bool             `json:"costoConocido"`
 	Totales              TotalesMargen    `json:"totales"`
 	Productos            []MargenProducto `json:"productos"`
 }
@@ -123,6 +124,7 @@ type MargenProducto struct {
 	Unidades            int64  `json:"unidades"`
 	Ingresos            int64  `json:"ingresos"`
 	Costo               int64  `json:"costo"`
+	CostoConocido       bool   `json:"costoConocido"`
 	Margen              int64  `json:"margen"`
 	MargenPorcentajeBps int64  `json:"margenPorcentajeBps"`
 	Lineas              int64  `json:"lineas"`
@@ -136,6 +138,7 @@ type Rentabilidad struct {
 	VentasConsideradas   int64     `json:"ventasConsideradas"`
 	UnidadesConsideradas int64     `json:"unidadesConsideradas"`
 	Omitidos             int64     `json:"omitidos"`
+	CostoConocido        bool      `json:"costoConocido"`
 	Ingresos             int64     `json:"ingresos"`
 	Costo                int64     `json:"costo"`
 	Margen               int64     `json:"margen"`
@@ -143,11 +146,12 @@ type Rentabilidad struct {
 }
 
 type acumulado struct {
-	producto clientes.Producto
-	unidades int64
-	ingresos int64
-	costo    int64
-	lineas   int64
+	producto      clientes.Producto
+	unidades      int64
+	ingresos      int64
+	costo         int64
+	costoConocido bool
+	lineas        int64
 }
 
 type agregado struct {
@@ -156,6 +160,7 @@ type agregado struct {
 	omitidos             int64
 	ingresos             int64
 	costo                int64
+	costoConocido        bool
 	porProducto          map[string]*acumulado
 }
 
@@ -243,12 +248,16 @@ func (s *AnaliticaServicio) CalcularMargenes(ctx context.Context, desde, hasta t
 			Unidades:            acumuladoProducto.unidades,
 			Ingresos:            acumuladoProducto.ingresos,
 			Costo:               acumuladoProducto.costo,
+			CostoConocido:       acumuladoProducto.costoConocido,
 			Margen:              margen,
 			MargenPorcentajeBps: porcentaje,
 			Lineas:              acumuladoProducto.lineas,
 		})
 	}
 	sort.Slice(items, func(i, j int) bool {
+		if items[i].CostoConocido != items[j].CostoConocido {
+			return items[i].CostoConocido
+		}
 		if items[i].Margen != items[j].Margen {
 			return items[i].Margen > items[j].Margen
 		}
@@ -283,6 +292,7 @@ func (s *AnaliticaServicio) CalcularMargenes(ctx context.Context, desde, hasta t
 		VentasConsideradas:   datos.ventasConsideradas,
 		UnidadesConsideradas: datos.unidadesConsideradas,
 		Omitidos:             datos.omitidos,
+		CostoConocido:        datos.costoConocido,
 		Totales: TotalesMargen{
 			Ingresos:            datos.ingresos,
 			Costo:               datos.costo,
@@ -326,6 +336,7 @@ func (s *AnaliticaServicio) CalcularRentabilidad(ctx context.Context, desde, has
 		VentasConsideradas:   datos.ventasConsideradas,
 		UnidadesConsideradas: datos.unidadesConsideradas,
 		Omitidos:             datos.omitidos,
+		CostoConocido:        datos.costoConocido,
 		Ingresos:             datos.ingresos,
 		Costo:                datos.costo,
 		Margen:               margen,
@@ -360,7 +371,7 @@ func (s *AnaliticaServicio) agregar(ctx context.Context, desde, hasta time.Time)
 		productosPorID[producto.ID] = producto
 	}
 
-	datos := &agregado{porProducto: make(map[string]*acumulado)}
+	datos := &agregado{porProducto: make(map[string]*acumulado), costoConocido: true}
 	for _, venta := range listaVentas {
 		if venta.Estado != "confirmada" {
 			continue
@@ -372,20 +383,13 @@ func (s *AnaliticaServicio) agregar(ctx context.Context, desde, hasta time.Time)
 
 		for _, detalle := range venta.Detalles {
 			producto, existe := productosPorID[detalle.ProductoID]
-			if !existe || !producto.PermiteVenta || detalle.CostoUnitario <= 0 || detalle.Cantidad <= 0 {
+			if !existe || !producto.PermiteVenta || detalle.Cantidad <= 0 {
 				datos.omitidos++
 				continue
 			}
 
 			unidades := int64(detalle.Cantidad)
-			costoLinea, err := multiplicar(detalle.CostoUnitario, unidades)
-			if err != nil {
-				return nil, err
-			}
 			if err := sumar(&datos.ingresos, detalle.Subtotal); err != nil {
-				return nil, err
-			}
-			if err := sumar(&datos.costo, costoLinea); err != nil {
 				return nil, err
 			}
 			if err := sumar(&datos.unidadesConsideradas, unidades); err != nil {
@@ -394,7 +398,7 @@ func (s *AnaliticaServicio) agregar(ctx context.Context, desde, hasta time.Time)
 
 			acumuladoProducto := datos.porProducto[detalle.ProductoID]
 			if acumuladoProducto == nil {
-				acumuladoProducto = &acumulado{producto: producto}
+				acumuladoProducto = &acumulado{producto: producto, costoConocido: true}
 				datos.porProducto[detalle.ProductoID] = acumuladoProducto
 			}
 			if err := sumar(&acumuladoProducto.unidades, unidades); err != nil {
@@ -403,8 +407,20 @@ func (s *AnaliticaServicio) agregar(ctx context.Context, desde, hasta time.Time)
 			if err := sumar(&acumuladoProducto.ingresos, detalle.Subtotal); err != nil {
 				return nil, err
 			}
-			if err := sumar(&acumuladoProducto.costo, costoLinea); err != nil {
-				return nil, err
+			if detalle.CostoUnitario <= 0 {
+				acumuladoProducto.costoConocido = false
+				datos.costoConocido = false
+			} else {
+				costoLinea, err := multiplicar(detalle.CostoUnitario, unidades)
+				if err != nil {
+					return nil, err
+				}
+				if err := sumar(&datos.costo, costoLinea); err != nil {
+					return nil, err
+				}
+				if err := sumar(&acumuladoProducto.costo, costoLinea); err != nil {
+					return nil, err
+				}
 			}
 			acumuladoProducto.lineas++
 		}

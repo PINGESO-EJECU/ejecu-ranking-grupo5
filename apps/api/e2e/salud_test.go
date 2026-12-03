@@ -21,7 +21,7 @@ func iniciar(t *testing.T, ambiente, base string, extra ...string) func() {
 	cmd := exec.Command(os.Getenv("API_E2E_BINARY"))
 	// AUTH_JWKS_URL vacío por defecto para no heredarlo del entorno; extra va
 	// después porque os/exec conserva el último valor de cada clave.
-	cmd.Env = append(os.Environ(), "API_ENV="+ambiente, "API_PORT=8080", "DATABASE_URL="+base, "FRONTEND_URL=http://127.0.0.1:8080", "TZ=America/Santiago", "AUTH_JWKS_URL=")
+	cmd.Env = append(os.Environ(), "API_ENV="+ambiente, "API_PORT=8080", "DATABASE_URL="+base, "FRONTEND_URL=http://127.0.0.1:8080", "TZ=America/Santiago", "AUTH_JWKS_URL=", "PRODUCTOS_URL=http://127.0.0.1:1", "VENTAS_URL=http://127.0.0.1:1")
 	cmd.Env = append(cmd.Env, extra...)
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr

@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/danieldiaz77-LAB/pingeso-grupo5/apps/api/internal/api"
+	"github.com/danieldiaz77-LAB/pingeso-grupo5/apps/api/internal/clientes"
 	"github.com/danieldiaz77-LAB/pingeso-grupo5/apps/api/internal/config"
 	"github.com/danieldiaz77-LAB/pingeso-grupo5/apps/api/internal/repository"
 	"github.com/danieldiaz77-LAB/pingeso-grupo5/apps/api/internal/service"
@@ -57,8 +58,14 @@ func main() {
 	consultas := repository.New(pool)
 	almacen := store.Nuevo(consultas)
 	servicio := service.Nuevo(almacen)
+	analitica := service.NuevaAnalitica(
+		store.NuevoResultados(consultas),
+		clientes.NuevoClienteProductos(cfg.ProductosURL),
+		clientes.NuevoClienteVentas(cfg.VentasURL),
+		nil,
+	)
 
-	handler, _ := api.Construir(cfg, servicio, pool, logger, version)
+	handler, _ := api.Construir(cfg, servicio, analitica, pool, logger, version)
 	servidor := &http.Server{
 		Addr:              ":" + strconv.Itoa(cfg.Puerto),
 		Handler:           handler,

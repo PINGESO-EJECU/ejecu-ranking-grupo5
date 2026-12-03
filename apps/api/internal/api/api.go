@@ -16,7 +16,7 @@ type VerificadorBD interface {
 	Ping(ctx context.Context) error
 }
 
-func NuevaHuma(cfg config.Config, svc *service.EjemploServicio) (huma.API, *http.ServeMux) {
+func NuevaHuma(cfg config.Config, svc *service.EjemploServicio, analitica *service.AnaliticaServicio) (huma.API, *http.ServeMux) {
 	mux := http.NewServeMux()
 
 	configHuma := huma.DefaultConfig("Pingeso Grupo 5 API", "0.1.0")
@@ -37,6 +37,7 @@ func NuevaHuma(cfg config.Config, svc *service.EjemploServicio) (huma.API, *http
 
 	api := humago.New(mux, configHuma)
 	registrarEjemplos(api, svc)
+	registrarAnalitica(api, analitica)
 
 	return api, mux
 }
@@ -44,11 +45,12 @@ func NuevaHuma(cfg config.Config, svc *service.EjemploServicio) (huma.API, *http
 func Construir(
 	cfg config.Config,
 	svc *service.EjemploServicio,
+	analitica *service.AnaliticaServicio,
 	salud VerificadorBD,
 	logger *slog.Logger,
 	version string,
 ) (http.Handler, huma.API) {
-	api, mux := NuevaHuma(cfg, svc)
+	api, mux := NuevaHuma(cfg, svc, analitica)
 	registrarSalud(mux, salud)
 	return aplicarMiddleware(mux, cfg, logger, version), api
 }

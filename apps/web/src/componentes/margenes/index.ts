@@ -1,0 +1,1 @@
+export { Margenes } from "./Margenes";

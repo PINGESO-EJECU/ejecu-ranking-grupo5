@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/danieldiaz77-LAB/pingeso-grupo5/apps/api/internal/clientes"
 	"github.com/danieldiaz77-LAB/pingeso-grupo5/apps/api/internal/config"
 )
 
@@ -27,8 +28,27 @@ func aplicarMiddleware(next http.Handler, cfg config.Config, logger *slog.Logger
 		})
 	}
 	handler = conRegistro(handler, logger, version)
+	handler = conCredencial(handler)
 	handler = conRequestID(handler)
 	return handler
+}
+
+// conCredencial copia la sesión entrante y el X-Request-Id al contexto para
+// que los clientes de Productos y Ventas puedan reenviarlos.
+func conCredencial(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		credencial := clientes.Credencial{RequestID: requestIDDesdeContext(r.Context())}
+
+		if cookie, err := r.Cookie("sesion"); err == nil && cookie.Value != "" {
+			credencial.Token = cookie.Value
+			credencial.EsCookie = true
+		} else if autorizacion := r.Header.Get("Authorization"); strings.HasPrefix(strings.ToLower(autorizacion), "bearer ") {
+			credencial.Token = strings.TrimSpace(autorizacion[len("bearer "):])
+		}
+
+		ctx := clientes.ConCredencial(r.Context(), credencial)
+		next.ServeHTTP(w, r.WithContext(ctx))
+	})
 }
 
 func conRequestID(next http.Handler) http.Handler {

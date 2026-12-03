@@ -2,17 +2,21 @@ package config
 
 import (
 	"fmt"
+	"net/url"
 	"os"
 	"strconv"
+	"strings"
 )
 
 type Config struct {
-	Puerto      int
-	Entorno     string
-	DatabaseURL string
-	AuthJWKSURL string
-	FrontendURL string
-	ZonaHoraria string
+	Puerto       int
+	Entorno      string
+	DatabaseURL  string
+	AuthJWKSURL  string
+	FrontendURL  string
+	ZonaHoraria  string
+	ProductosURL string
+	VentasURL    string
 }
 
 func Cargar() (Config, error) {
@@ -54,12 +58,40 @@ func Cargar() (Config, error) {
 		return Config{}, fmt.Errorf("falta la variable obligatoria AUTH_JWKS_URL en producción")
 	}
 
+	productosURL, err := urlDeServicio("PRODUCTOS_URL")
+	if err != nil {
+		return Config{}, err
+	}
+
+	ventasURL, err := urlDeServicio("VENTAS_URL")
+	if err != nil {
+		return Config{}, err
+	}
+
 	return Config{
-		Puerto:      puerto,
-		Entorno:     entorno,
-		DatabaseURL: databaseURL,
-		AuthJWKSURL: authJWKSURL,
-		FrontendURL: frontendURL,
-		ZonaHoraria: zonaHoraria,
+		Puerto:       puerto,
+		Entorno:      entorno,
+		DatabaseURL:  databaseURL,
+		AuthJWKSURL:  authJWKSURL,
+		FrontendURL:  frontendURL,
+		ZonaHoraria:  zonaHoraria,
+		ProductosURL: productosURL,
+		VentasURL:    ventasURL,
 	}, nil
+}
+
+// urlDeServicio exige una URL absoluta http/https sin barra final, para que los
+// clientes puedan concatenar rutas sin duplicar separadores.
+func urlDeServicio(nombre string) (string, error) {
+	valor := strings.TrimSpace(os.Getenv(nombre))
+	if valor == "" {
+		return "", fmt.Errorf("falta la variable obligatoria %s", nombre)
+	}
+
+	analizada, err := url.Parse(valor)
+	if err != nil || analizada.Host == "" || (analizada.Scheme != "http" && analizada.Scheme != "https") {
+		return "", fmt.Errorf("%s inválida: %q", nombre, valor)
+	}
+
+	return strings.TrimRight(valor, "/"), nil
 }

@@ -18,7 +18,7 @@ func main() {
 		Entorno:     "dev",
 		FrontendURL: "http://localhost:5170",
 	}
-	apiHuma, _ := api.NuevaHuma(cfg, service.Nuevo(nil))
+	apiHuma, _ := api.NuevaHuma(cfg, service.Nuevo(nil), service.NuevaAnalitica(nil, nil, nil, nil))
 
 	contenido, err := apiHuma.OpenAPI().YAML()
 	if err != nil {

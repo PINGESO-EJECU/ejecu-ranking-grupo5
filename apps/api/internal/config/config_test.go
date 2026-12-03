@@ -24,6 +24,36 @@ func TestCargarPermiteDesarrolloYSinJWKS(t *testing.T) {
 	if cfg.AuthJWKSURL != "" {
 		t.Fatalf("AUTH_JWKS_URL inesperado: %q", cfg.AuthJWKSURL)
 	}
+	if cfg.ProductosURL != "http://localhost:5131" {
+		t.Fatalf("PRODUCTOS_URL inesperada: %q", cfg.ProductosURL)
+	}
+	if cfg.VentasURL != "http://localhost:5141" {
+		t.Fatalf("VENTAS_URL inesperada: %q", cfg.VentasURL)
+	}
+}
+
+func TestCargarRechazaFaltaDeProveedores(t *testing.T) {
+	for _, nombre := range []string{"PRODUCTOS_URL", "VENTAS_URL"} {
+		t.Run(nombre, func(t *testing.T) {
+			establecerVariables(t, "dev", "")
+			t.Setenv(nombre, "")
+
+			_, err := Cargar()
+			if err == nil || !strings.Contains(err.Error(), nombre) {
+				t.Fatalf("se esperaba un error por %s, se obtuvo: %v", nombre, err)
+			}
+		})
+	}
+}
+
+func TestCargarRechazaURLDeProveedorInvalida(t *testing.T) {
+	establecerVariables(t, "dev", "")
+	t.Setenv("VENTAS_URL", "no-es-una-url")
+
+	_, err := Cargar()
+	if err == nil || !strings.Contains(err.Error(), "VENTAS_URL") {
+		t.Fatalf("se esperaba un error por VENTAS_URL, se obtuvo: %v", err)
+	}
 }
 
 func establecerVariables(t *testing.T, entorno string, jwks string) {
@@ -35,4 +65,6 @@ func establecerVariables(t *testing.T, entorno string, jwks string) {
 	t.Setenv("AUTH_JWKS_URL", jwks)
 	t.Setenv("FRONTEND_URL", "http://localhost:5170")
 	t.Setenv("TZ", "America/Santiago")
+	t.Setenv("PRODUCTOS_URL", "http://localhost:5131")
+	t.Setenv("VENTAS_URL", "http://localhost:5141")
 }

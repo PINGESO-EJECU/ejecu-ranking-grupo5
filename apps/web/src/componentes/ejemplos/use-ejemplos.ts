@@ -1,25 +1,17 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { apiEjemplos, type CrearEjemplo } from './ejemplos.api'
 
-import {
-  crearEjemplo,
-  listarEjemplos,
-  type CrearEjemplo,
-} from "../../api/ejemplos";
-
-const claveEjemplos = ["ejemplos"] as const;
-
-export function useListarEjemplos() {
+export function useListarEjemplos(baseUrl: string) {
   return useQuery({
-    queryKey: claveEjemplos,
-    queryFn: listarEjemplos,
-  });
+    queryKey: ['ejemplos', baseUrl],
+    queryFn: () => apiEjemplos(baseUrl).listar(),
+  })
 }
-
-export function useCrearEjemplo() {
-  const clienteConsultas = useQueryClient();
-
+export function useCrearEjemplo(baseUrl: string) {
+  const clienteConsultas = useQueryClient()
   return useMutation({
-    mutationFn: (entrada: CrearEjemplo) => crearEjemplo(entrada),
-    onSuccess: () => clienteConsultas.invalidateQueries({ queryKey: claveEjemplos }),
-  });
+    mutationFn: (entrada: CrearEjemplo) => apiEjemplos(baseUrl).crear(entrada),
+    onSuccess: () =>
+      clienteConsultas.invalidateQueries({ queryKey: ['ejemplos', baseUrl] }),
+  })
 }

@@ -1,26 +1,23 @@
-import tailwindcss from "@tailwindcss/vite";
-import react from "@vitejs/plugin-react";
-import { defineConfig } from "vitest/config";
-
-const apiLocal = "http://localhost:5171";
-
+import { defineConfig } from 'vitest/config'
+import react from '@vitejs/plugin-react'
+import tailwindcss from '@tailwindcss/vite'
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  build: { target: 'es2022' },
   server: {
-    port: 5170,
-    strictPort: true,
     proxy: {
-      "/api": { target: apiLocal, changeOrigin: true },
-      "/healthz": { target: apiLocal, changeOrigin: true },
-      "/readyz": { target: apiLocal, changeOrigin: true },
+      '/api': 'http://127.0.0.1:8080',
+      '/healthz': 'http://127.0.0.1:8080',
+      '/readyz': 'http://127.0.0.1:8080',
     },
   },
-  preview: {
-    port: 5170,
-    strictPort: true,
-  },
   test: {
-    environment: "node",
-    include: ["src/**/*.test.ts"],
+    include: ['tests/**/*.test.{ts,tsx}'],
+    coverage: {
+      provider: 'v8',
+      reporter: ['text', 'lcov'],
+      include: ['src/**/*.{ts,tsx}'],
+      exclude: ['src/**/*.d.ts'],
+    },
   },
-});
+})

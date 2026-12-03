@@ -22,7 +22,7 @@ type ListarEjemplosEntrada struct{}
 
 type ListarEjemplosSalida struct {
 	Body struct {
-		Ejemplos []Ejemplo `json:"ejemplos" doc:"Listado de ejemplos"`
+		Ejemplos []Ejemplo `json:"ejemplos" nullable:"false" doc:"Listado de ejemplos"`
 	}
 }
 

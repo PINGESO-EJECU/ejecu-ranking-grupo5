@@ -2,39 +2,52 @@ package api
 
 import (
 	"context"
-	"encoding/json"
 	"net/http"
 	"time"
+
+	"github.com/danieldiaz77-LAB/pingeso-grupo5/apps/api/internal/service"
+	"github.com/danielgtaylor/huma/v2"
+	"github.com/danielgtaylor/huma/v2/adapters/humago"
 )
 
-func registrarSalud(mux *http.ServeMux, salud VerificadorBD) {
-	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
-		escribirJSON(w, http.StatusOK, map[string]string{
-			"estado": "vivo",
-		})
-	})
-
-	mux.HandleFunc("GET /readyz", func(w http.ResponseWriter, r *http.Request) {
-		ctx, cancelar := context.WithTimeout(r.Context(), 2*time.Second)
-		defer cancelar()
-
-		if err := salud.Ping(ctx); err != nil {
-			escribirJSON(w, http.StatusServiceUnavailable, map[string]string{
-				"estado":  "no listo",
-				"detalle": "PostgreSQL no responde",
-			})
-			return
-		}
-
-		escribirJSON(w, http.StatusOK, map[string]string{
-			"estado":  "listo",
-			"detalle": "PostgreSQL responde",
-		})
-	})
+type Comprobador interface{ Ping(context.Context) error }
+type Salud struct {
+	Body struct {
+		Estado string `json:"estado" enum:"ok" example:"ok"`
+	}
 }
 
-func escribirJSON(w http.ResponseWriter, estado int, valor any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(estado)
-	_ = json.NewEncoder(w).Encode(valor)
+func Nueva(base Comprobador, ambiente string, ejemplos ...*service.EjemploServicio) (*http.ServeMux, huma.API) {
+	mux := http.NewServeMux()
+	config := huma.DefaultConfig("Base técnica PINGESO", "0.0.0")
+	config.DocsPath = "/api/docs"
+	config.OpenAPIPath = "/api/openapi"
+	config.SchemasPath = "/api/schemas"
+	if ambiente == "prod" {
+		config.DocsPath = ""
+		config.OpenAPIPath = ""
+		config.SchemasPath = ""
+		// No publicar enlaces a esquemas cuando sus rutas estan deshabilitadas.
+		config.CreateHooks = nil
+	}
+	contrato := humago.New(mux, config)
+	huma.Get(contrato, "/healthz", func(ctx context.Context, entrada *struct{}) (*Salud, error) {
+		salida := &Salud{}
+		salida.Body.Estado = "ok"
+		return salida, nil
+	})
+	huma.Get(contrato, "/readyz", func(ctx context.Context, entrada *struct{}) (*Salud, error) {
+		ctx, cancelar := context.WithTimeout(ctx, 5*time.Second)
+		defer cancelar()
+		if err := base.Ping(ctx); err != nil {
+			return nil, huma.Error503ServiceUnavailable("Base de datos no disponible")
+		}
+		salida := &Salud{}
+		salida.Body.Estado = "ok"
+		return salida, nil
+	})
+	if len(ejemplos) > 0 {
+		registrarEjemplos(contrato, ejemplos[0])
+	}
+	return mux, contrato
 }

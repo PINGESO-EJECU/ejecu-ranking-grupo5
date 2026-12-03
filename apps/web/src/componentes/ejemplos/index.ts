@@ -1,1 +1,1 @@
-export { Ejemplos } from "./Ejemplos";
+export { Ejemplos } from './Ejemplos'

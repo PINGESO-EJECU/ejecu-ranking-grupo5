@@ -1,20 +1,20 @@
-import { Button } from "@base-ui/react/button";
+import { Button } from '@base-ui/react/button'
 
-import { FormularioEjemplo } from "./formulario-ejemplo";
-import { ListaEjemplos } from "./lista-ejemplos";
-import { useCrearEjemplo, useListarEjemplos } from "./use-ejemplos";
+import { FormularioEjemplo } from './formulario-ejemplo'
+import { ListaEjemplos } from './lista-ejemplos'
+import { useCrearEjemplo, useListarEjemplos } from './use-ejemplos'
 
-export function Ejemplos() {
-  const consulta = useListarEjemplos();
-  const mutacion = useCrearEjemplo();
+export function Ejemplos({ baseUrl }: { baseUrl: string }) {
+  const consulta = useListarEjemplos(baseUrl)
+  const mutacion = useCrearEjemplo(baseUrl)
 
-  const ejemplos = consulta.data ?? [];
+  const ejemplos = consulta.data ?? []
   const errorConsulta =
     consulta.error instanceof Error
       ? consulta.error.message
-      : "No se pudo cargar el listado.";
+      : 'No se pudo cargar el listado.'
   const errorMutacion =
-    mutacion.error instanceof Error ? mutacion.error.message : undefined;
+    mutacion.error instanceof Error ? mutacion.error.message : undefined
 
   return (
     <section className="rounded-2xl border border-slate-200 bg-slate-50 p-5 shadow-sm sm:p-6">
@@ -26,20 +26,18 @@ export function Ejemplos() {
           </p>
         </div>
         <span className="text-sm text-slate-500">
-          {consulta.isPending ? "Cargando..." : `${ejemplos.length} registros`}
+          {consulta.isPending ? 'Cargando...' : `${ejemplos.length} registros`}
         </span>
       </div>
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
         <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-          <h3 className="mb-3 text-base font-semibold text-slate-900">
-            Nuevo ejemplo
-          </h3>
+          <h3 className="mb-3 text-base font-semibold text-slate-900">Nuevo ejemplo</h3>
           <FormularioEjemplo
             enviando={mutacion.isPending}
             error={errorMutacion}
             alCrear={async (entrada) => {
-              await mutacion.mutateAsync(entrada);
+              await mutacion.mutateAsync(entrada)
             }}
           />
         </div>
@@ -53,7 +51,7 @@ export function Ejemplos() {
               disabled={consulta.isFetching}
               className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {consulta.isFetching ? "Actualizando..." : "Actualizar"}
+              {consulta.isFetching ? 'Actualizando...' : 'Actualizar'}
             </Button>
           </div>
 
@@ -76,5 +74,5 @@ export function Ejemplos() {
         </div>
       </div>
     </section>
-  );
+  )
 }

@@ -1,97 +1,61 @@
 package config
 
 import (
+	"errors"
 	"fmt"
 	"net/url"
 	"os"
-	"strconv"
-	"strings"
+	"time"
 )
 
+// Config reúne las variables de entorno del DAS §5. El puerto interno es
+// siempre 8080, por eso no se guarda.
 type Config struct {
-	Puerto       int
-	Entorno      string
-	DatabaseURL  string
-	AuthJWKSURL  string
-	FrontendURL  string
-	ZonaHoraria  string
-	ProductosURL string
-	VentasURL    string
+	Entorno     string
+	DatabaseURL string
+	AuthJWKSURL string
+	FrontendURL string
+	ZonaHoraria string
 }
 
+// Cargar valida la configuración al arrancar; cualquier error debe terminar el
+// proceso. Los mensajes no incluyen valores para no filtrar credenciales.
 func Cargar() (Config, error) {
-	puertoTexto := os.Getenv("API_PORT")
-	if puertoTexto == "" {
-		return Config{}, fmt.Errorf("falta la variable obligatoria API_PORT")
+	for _, clave := range []string{"API_PORT", "API_ENV", "DATABASE_URL", "FRONTEND_URL", "TZ"} {
+		if os.Getenv(clave) == "" {
+			return Config{}, fmt.Errorf("falta %s", clave)
+		}
 	}
-
-	puerto, err := strconv.Atoi(puertoTexto)
-	if err != nil || puerto < 1 || puerto > 65535 {
-		return Config{}, fmt.Errorf("API_PORT inválido: %q", puertoTexto)
+	if os.Getenv("API_PORT") != "8080" {
+		return Config{}, errors.New("API_PORT debe ser 8080")
 	}
-
-	entorno := os.Getenv("API_ENV")
-	if entorno == "" {
-		return Config{}, fmt.Errorf("falta la variable obligatoria API_ENV")
+	cfg := Config{
+		Entorno:     os.Getenv("API_ENV"),
+		DatabaseURL: os.Getenv("DATABASE_URL"),
+		AuthJWKSURL: os.Getenv("AUTH_JWKS_URL"),
+		FrontendURL: os.Getenv("FRONTEND_URL"),
+		ZonaHoraria: os.Getenv("TZ"),
 	}
-	if entorno != "dev" && entorno != "test" && entorno != "prod" {
-		return Config{}, fmt.Errorf("API_ENV inválido: %q", entorno)
+	if cfg.Entorno != "dev" && cfg.Entorno != "test" && cfg.Entorno != "prod" {
+		return Config{}, errors.New("API_ENV inválido")
 	}
-
-	databaseURL := os.Getenv("DATABASE_URL")
-	if databaseURL == "" {
-		return Config{}, fmt.Errorf("falta la variable obligatoria DATABASE_URL")
+	if !urlHTTP(cfg.FrontendURL) {
+		return Config{}, errors.New("FRONTEND_URL inválido")
 	}
-
-	frontendURL := os.Getenv("FRONTEND_URL")
-	if frontendURL == "" {
-		return Config{}, fmt.Errorf("falta la variable obligatoria FRONTEND_URL")
+	if _, err := time.LoadLocation(cfg.ZonaHoraria); err != nil {
+		return Config{}, errors.New("TZ inválido")
 	}
-
-	zonaHoraria := os.Getenv("TZ")
-	if zonaHoraria == "" {
-		return Config{}, fmt.Errorf("falta la variable obligatoria TZ")
+	if cfg.AuthJWKSURL == "" {
+		if cfg.Entorno == "prod" {
+			return Config{}, errors.New("falta AUTH_JWKS_URL en prod")
+		}
+	} else if !urlHTTP(cfg.AuthJWKSURL) {
+		return Config{}, errors.New("AUTH_JWKS_URL inválido")
 	}
-
-	authJWKSURL := os.Getenv("AUTH_JWKS_URL")
-	if entorno == "prod" && authJWKSURL == "" {
-		return Config{}, fmt.Errorf("falta la variable obligatoria AUTH_JWKS_URL en producción")
-	}
-
-	productosURL, err := urlDeServicio("PRODUCTOS_URL")
-	if err != nil {
-		return Config{}, err
-	}
-
-	ventasURL, err := urlDeServicio("VENTAS_URL")
-	if err != nil {
-		return Config{}, err
-	}
-
-	return Config{
-		Puerto:       puerto,
-		Entorno:      entorno,
-		DatabaseURL:  databaseURL,
-		AuthJWKSURL:  authJWKSURL,
-		FrontendURL:  frontendURL,
-		ZonaHoraria:  zonaHoraria,
-		ProductosURL: productosURL,
-		VentasURL:    ventasURL,
-	}, nil
+	return cfg, nil
 }
 
-// urlDeServicio exige una URL absoluta http/https sin barra final, para que los
-// clientes puedan concatenar rutas sin duplicar separadores.
-func urlDeServicio(nombre string) (string, error) {
-	valor := strings.TrimSpace(os.Getenv(nombre))
-	if valor == "" {
-		return "", fmt.Errorf("falta la variable obligatoria %s", nombre)
-	}
-
-	analizada, err := url.Parse(valor)
-	if err != nil || analizada.Host == "" || (analizada.Scheme != "http" && analizada.Scheme != "https") {
-		return "", fmt.Errorf("%s inválida: %q", nombre, valor)
-	}
-
-	return strings.TrimRight(valor, "/"), nil
+func urlHTTP(valor string) bool {
+	destino, err := url.Parse(valor)
+	return err == nil && destino.Host != "" && (destino.Scheme == "http" || destino.Scheme == "https")
 }

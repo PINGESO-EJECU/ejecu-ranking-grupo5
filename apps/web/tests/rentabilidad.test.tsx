@@ -108,6 +108,24 @@ test('un 503 de rentabilidad muestra un error y permite reintentar', async () =>
   expect(html).not.toContain('$0')
 })
 
+test.each([
+  [503, {}, 'Los datos todavía no están disponibles.'],
+  [500, {}, 'No se pudo consultar la API (HTTP 500).'],
+  [403, { title: 'Acceso denegado' }, 'Acceso denegado'],
+])(
+  'la consulta informa el error HTTP %i aunque falte el detalle',
+  async (status, cuerpo, mensaje) => {
+    servidor.use(
+      http.get(`${baseUrl}/api/v1/rentabilidad/total`, () =>
+        HttpResponse.json(cuerpo, { status }),
+      ),
+    )
+    await expect(
+      crearCliente().fetchQuery(opcionesRentabilidadTotal(baseUrl, periodo)),
+    ).rejects.toThrow(mensaje)
+  },
+)
+
 test('las fechas se presentan en formato chileno y el contrato rechaza un rango invertido', async () => {
   expect(fechaCL(periodo.desde)).toBe('10-11-2026')
   expect(periodoInicial(false, new Date('2026-12-01T01:00:00Z'))).toEqual({

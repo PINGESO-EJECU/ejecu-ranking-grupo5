@@ -5,7 +5,6 @@ package e2e
 import (
 	"encoding/json"
 	"net/http"
-	"net/http/httptest"
 	"testing"
 
 	"github.com/danieldiaz77-LAB/pingeso-grupo5/apps/api/internal/api"

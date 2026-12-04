@@ -22,6 +22,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/rankings/productos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Consulta el ranking de productos
+         * @description Orden descendente por unidades vendidas y ascendente por UUID en caso de empate. Respuesta simulada fuera de producción hasta integrar los datos reales.
+         */
+        get: operations["obtenerRankingProductos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rentabilidad/productos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Consulta ingresos, costos y margen por producto
+         * @description Montos en CLP. Falta acordar el tratamiento de IVA, descuentos y estados de ventas con G9. Respuesta simulada fuera de producción hasta integrar los datos reales.
+         */
+        get: operations["obtenerMargenesPorProducto"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rentabilidad/total": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Consulta el resumen de rentabilidad del período
+         * @description La suma de márgenes es provisional. Si falta un costo, el costo total y el resultado son null. Respuesta simulada fuera de producción hasta integrar los datos reales.
+         */
+        get: operations["obtenerRentabilidadTotal"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/healthz": {
         parameters: {
             query?: never;
@@ -151,6 +211,58 @@ export interface components {
             /** @description Listado de ejemplos */
             ejemplos: components["schemas"]["Ejemplo"][];
         };
+        MargenProducto: {
+            /**
+             * Format: int64
+             * @description Null si falta el costo histórico
+             */
+            costos_clp: number | null;
+            /** Format: int64 */
+            ingresos_clp: number;
+            /**
+             * Format: int64
+             * @description Ingresos menos costos; null si falta el costo
+             */
+            margen_clp: number | null;
+            /**
+             * Format: double
+             * @description Solo con incluir_porcentaje=true; null si el margen falta o los ingresos son cero
+             */
+            margen_porcentaje?: number | null;
+            nombre: string;
+            /** Format: uuid */
+            producto_id: string;
+        };
+        RankingProducto: {
+            /** @description Nombre registrado en el detalle de venta de G9 */
+            nombre: string;
+            /** Format: int64 */
+            posicion: number;
+            /**
+             * Format: uuid
+             * @description UUID del producto de G3, registrado en el detalle de venta de G9
+             */
+            producto_id: string;
+            /** Format: int64 */
+            unidades_vendidas: number;
+        };
+        RentabilidadTotal: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/RentabilidadTotal.json
+             */
+            readonly $schema?: string;
+            /** Format: int64 */
+            costos_totales_clp: number | null;
+            /** Format: int64 */
+            ingresos_totales_clp: number;
+            /**
+             * Format: int64
+             * @description Suma de márgenes como propuesta; null si faltan costos
+             */
+            resultado_total_clp: number | null;
+        };
         SaludBody: {
             /**
              * Format: uri
@@ -226,6 +338,265 @@ export interface operations {
             };
             /** @description Error */
             default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    obtenerRankingProductos: {
+        parameters: {
+            query: {
+                /**
+                 * @description Fecha inicial inclusiva en America/Santiago
+                 * @example 2026-11-01
+                 */
+                desde: string;
+                /**
+                 * @description Fecha final inclusiva en America/Santiago
+                 * @example 2026-11-30
+                 */
+                hasta: string;
+                /** @description Máximo de productos en el ranking */
+                limite?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RankingProducto"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    obtenerMargenesPorProducto: {
+        parameters: {
+            query: {
+                /**
+                 * @description Fecha inicial inclusiva en America/Santiago
+                 * @example 2026-11-01
+                 */
+                desde: string;
+                /**
+                 * @description Fecha final inclusiva en America/Santiago
+                 * @example 2026-11-30
+                 */
+                hasta: string;
+                /** @description Incluye el porcentaje de margen (puede ser null); por defecto se omite */
+                incluir_porcentaje?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MargenProducto"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    obtenerRentabilidadTotal: {
+        parameters: {
+            query: {
+                /**
+                 * @description Fecha inicial inclusiva en America/Santiago
+                 * @example 2026-11-01
+                 */
+                desde: string;
+                /**
+                 * @description Fecha final inclusiva en America/Santiago
+                 * @example 2026-11-30
+                 */
+                hasta: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RentabilidadTotal"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

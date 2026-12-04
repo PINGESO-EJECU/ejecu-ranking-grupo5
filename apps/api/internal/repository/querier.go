@@ -6,10 +6,13 @@ package repository
 
 import (
 	"context"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type Querier interface {
 	CrearEjemplo(ctx context.Context, arg CrearEjemploParams) (Ejemplo, error)
+	GuardarResultadoAnalitico(ctx context.Context, arg GuardarResultadoAnaliticoParams) (pgtype.UUID, error)
 	ListarEjemplos(ctx context.Context) ([]Ejemplo, error)
 }
 

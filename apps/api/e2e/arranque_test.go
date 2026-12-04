@@ -54,15 +54,17 @@ func ejecutarBinario(t *testing.T, binario string, variables map[string]string, 
 // configuracionAPI fija AUTH_JWKS_URL vacío para no heredarlo del entorno;
 // el caso que lo necesita lo sobrescribe explícitamente.
 func configuracionAPI() map[string]string {
-	return map[string]string{"API_PORT": "8080", "API_ENV": "test", "DATABASE_URL": os.Getenv("TEST_DATABASE_URL"), "FRONTEND_URL": "http://localhost:8080", "TZ": "America/Santiago", "AUTH_JWKS_URL": ""}
+	return map[string]string{"API_PORT": "8080", "API_ENV": "test", "DATABASE_URL": os.Getenv("TEST_DATABASE_URL"), "FRONTEND_URL": "http://localhost:8080", "TZ": "America/Santiago", "AUTH_JWKS_URL": "", "PRODUCTOS_URL": "http://127.0.0.1:1", "VENTAS_URL": "http://127.0.0.1:1"}
 }
 func TestRechazosDeArranque(t *testing.T) {
 	for _, caso := range []struct{ clave, valor, mensaje string }{
 		{"API_PORT", "", "falta API_PORT"}, {"API_ENV", "", "falta API_ENV"},
 		{"DATABASE_URL", "", "falta DATABASE_URL"}, {"FRONTEND_URL", "", "falta FRONTEND_URL"}, {"TZ", "", "falta TZ"},
+		{"PRODUCTOS_URL", "", "falta PRODUCTOS_URL"}, {"VENTAS_URL", "", "falta VENTAS_URL"},
 		{"API_PORT", "8090", "API_PORT debe ser"}, {"API_ENV", "otro", "API_ENV inválido"},
 		{"FRONTEND_URL", "://", "FRONTEND_URL inválido"}, {"FRONTEND_URL", "file:///tmp", "FRONTEND_URL inválido"},
 		{"TZ", "Zona/Inexistente", "TZ inválido"}, {"DATABASE_URL", "postgres://%", "DATABASE_URL inválido"},
+		{"PRODUCTOS_URL", "://", "PRODUCTOS_URL inválido"}, {"VENTAS_URL", "file:///tmp", "VENTAS_URL inválido"},
 		{"AUTH_JWKS_URL", "replace-with-identity-jwks-url", "AUTH_JWKS_URL inválido"},
 		{"API_ENV", "prod", "falta AUTH_JWKS_URL en prod"},
 	} {

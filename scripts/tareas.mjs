@@ -6,16 +6,38 @@ const raiz = process.cwd()
 const api = resolve('apps/api')
 const pnpm = process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm'
 function ejecutar(cmd, args, cwd = raiz, capturar = false, informe) {
-  const r = spawnSync(cmd, args, {
+  const binario = capturar === 'buffer'
+  const opciones = {
     cwd,
     stdio: capturar ? 'pipe' : 'inherit',
-    encoding: 'utf8',
+    encoding: binario ? 'buffer' : 'utf8',
     shell: process.platform === 'win32' && cmd.endsWith('.cmd'),
-  })
-  if (informe) writeFileSync(informe, r.stdout ?? '')
+  }
+  let r = spawnSync(cmd, args, opciones)
+  if (
+    r.error?.code === 'ENOENT' &&
+    process.platform === 'win32' &&
+    cmd.endsWith('.cmd')
+  ) {
+    r = spawnSync(cmd.slice(0, -4), args, { ...opciones, shell: true })
+  }
+  if (
+    process.platform === 'win32' &&
+    cmd === 'pnpm.cmd' &&
+    r.status !== 0 &&
+    !r.stdout?.length &&
+    !r.stderr?.length
+  ) {
+    r = spawnSync('corepack', ['pnpm', ...args], { ...opciones, shell: true })
+  }
+  if (informe) writeFileSync(informe, r.stdout ?? (binario ? Buffer.alloc(0) : ''))
   if (r.error) throw r.error
   if (r.status !== 0) {
-    if (capturar) console.error(r.stdout, r.stderr)
+    if (capturar) {
+      const salida = binario ? r.stdout?.toString('utf8') : r.stdout
+      const error = binario ? r.stderr?.toString('utf8') : r.stderr
+      console.error(salida, error)
+    }
     process.exit(r.status ?? 1)
   }
   return r.stdout
@@ -56,7 +78,7 @@ switch (process.argv[2]) {
     mkdirSync('contracts', { recursive: true })
     writeFileSync(
       'contracts/openapi.yaml',
-      ejecutar('go', ['run', './cmd/openapi'], api, true),
+      ejecutar('go', ['run', './cmd/openapi'], api, 'buffer'),
     )
     ejecutar(pnpm, ['--dir', 'apps/web', 'codegen'])
     break

@@ -31,7 +31,7 @@ export interface paths {
         };
         /**
          * Consulta el ranking de productos
-         * @description Orden descendente por unidades vendidas y ascendente por UUID en caso de empate. Respuesta simulada fuera de producción hasta integrar los datos reales.
+         * @description Orden descendente por unidades vendidas y ascendente por UUID en caso de empate.
          */
         get: operations["obtenerRankingProductos"];
         put?: never;
@@ -51,7 +51,7 @@ export interface paths {
         };
         /**
          * Consulta ingresos, costos y margen por producto
-         * @description Montos en CLP. Falta acordar el tratamiento de IVA, descuentos y estados de ventas con G9. Respuesta simulada fuera de producción hasta integrar los datos reales.
+         * @description Montos en CLP. Falta acordar el tratamiento de IVA, descuentos y estados de ventas con G9.
          */
         get: operations["obtenerMargenesPorProducto"];
         put?: never;
@@ -71,7 +71,7 @@ export interface paths {
         };
         /**
          * Consulta el resumen de rentabilidad del período
-         * @description La suma de márgenes es provisional. Si falta un costo, el costo total y el resultado son null. Respuesta simulada fuera de producción hasta integrar los datos reales.
+         * @description La suma de márgenes es provisional. Si falta un costo, el costo total y el resultado son null.
          */
         get: operations["obtenerRentabilidadTotal"];
         put?: never;

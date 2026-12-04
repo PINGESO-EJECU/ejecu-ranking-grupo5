@@ -295,7 +295,7 @@ paths:
         - Ejemplos
   /api/v1/rankings/productos:
     get:
-      description: Orden descendente por unidades vendidas y ascendente por UUID en caso de empate. Respuesta simulada fuera de producción hasta integrar los datos reales.
+      description: Orden descendente por unidades vendidas y ascendente por UUID en caso de empate.
       operationId: obtenerRankingProductos
       parameters:
         - description: Fecha inicial inclusiva en America/Santiago
@@ -385,7 +385,7 @@ paths:
         - Ranking
   /api/v1/rentabilidad/productos:
     get:
-      description: Montos en CLP. Falta acordar el tratamiento de IVA, descuentos y estados de ventas con G9. Respuesta simulada fuera de producción hasta integrar los datos reales.
+      description: Montos en CLP. Falta acordar el tratamiento de IVA, descuentos y estados de ventas con G9.
       operationId: obtenerMargenesPorProducto
       parameters:
         - description: Fecha inicial inclusiva en America/Santiago
@@ -472,7 +472,7 @@ paths:
         - Rentabilidad
   /api/v1/rentabilidad/total:
     get:
-      description: La suma de márgenes es provisional. Si falta un costo, el costo total y el resultado son null. Respuesta simulada fuera de producción hasta integrar los datos reales.
+      description: La suma de márgenes es provisional. Si falta un costo, el costo total y el resultado son null.
       operationId: obtenerRentabilidadTotal
       parameters:
         - description: Fecha inicial inclusiva en America/Santiago

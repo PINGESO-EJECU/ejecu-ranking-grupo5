@@ -218,7 +218,7 @@ func levantarEntorno(t *testing.T) *httptest.Server {
 		t.Fatal(err)
 	}
 	svc := service.Nuevo(store.Nuevo(repository.New(pool)))
-	handler, _ := api.Nueva(pool, "test", svc)
+	handler, _ := api.Nueva(pool, "test", svc, nil)
 	servidor := httptest.NewServer(handler)
 	t.Cleanup(servidor.Close)
 	return servidor

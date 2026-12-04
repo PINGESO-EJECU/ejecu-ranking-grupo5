@@ -14,3 +14,19 @@ type Ejemplo struct {
 	Descripcion string             `json:"descripcion"`
 	CreadoEn    pgtype.Timestamptz `json:"creado_en"`
 }
+
+type ResultadosAnalitico struct {
+	ID                   pgtype.UUID        `json:"id"`
+	Tipo                 string             `json:"tipo"`
+	Desde                pgtype.Timestamptz `json:"desde"`
+	Hasta                pgtype.Timestamptz `json:"hasta"`
+	CalculadoEn          pgtype.Timestamptz `json:"calculado_en"`
+	VersionRegla         int16              `json:"version_regla"`
+	Parametros           []byte             `json:"parametros"`
+	VentasConsideradas   int64              `json:"ventas_consideradas"`
+	UnidadesConsideradas int64              `json:"unidades_consideradas"`
+	Ingresos             int64              `json:"ingresos"`
+	Costo                int64              `json:"costo"`
+	Margen               int64              `json:"margen"`
+	Payload              []byte             `json:"payload"`
+}

@@ -14,7 +14,11 @@ function ejecutar(cmd, args, cwd = raiz, capturar = false, informe) {
     shell: process.platform === 'win32' && cmd.endsWith('.cmd'),
   }
   let r = spawnSync(cmd, args, opciones)
-  if (r.error?.code === 'ENOENT' && process.platform === 'win32' && cmd.endsWith('.cmd')) {
+  if (
+    r.error?.code === 'ENOENT' &&
+    process.platform === 'win32' &&
+    cmd.endsWith('.cmd')
+  ) {
     r = spawnSync(cmd.slice(0, -4), args, { ...opciones, shell: true })
   }
   if (

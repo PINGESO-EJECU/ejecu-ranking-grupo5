@@ -2,20 +2,14 @@
 
 Fecha de revisión local: 18 de diciembre de 2026.
 
-## Commit remoto de referencia
+## Integración en `main`
 
-`dbcfe31` en `main` (merge del PR #30):
+- PR #33 (`2d5bc0a`): lógica real, permisos, auditoría y retiro del módulo de ejemplo.
+  Los checks `calidad`, `seguridad` e `imagen` terminaron en verde antes del merge.
+- PR #30 (`dbcfe31`), referencia anterior en SonarCloud: Quality Gate **OK**; cobertura
+  nueva **85,5%**, duplicación **0%**, hotspots revisados **100%**, ratings A.
 
-- Checks de GitHub Actions: `calidad`, `seguridad` e `imagen` en **success**.
-- SonarCloud: Quality Gate **OK**; cobertura nueva **85,5%**, duplicación **0%**,
-  hotspots revisados **100%**, ratings A.
-- Verificación consultada en GitHub Actions y SonarCloud.
-
-Estos resultados corresponden al código ya integrado en `main` antes de los cambios
-locales de este árbol de trabajo. No acreditan todavía el commit final que incluya la
-eliminación de ejemplos, la ampliación de auditoría y los ajustes de permisos.
-
-## Verificación local de este árbol
+## Verificación local previa al PR #33
 
 - `go test -count=1 ./internal/... ./cmd/...`: aprobado.
 - `go vet ./...`: sin errores.
@@ -49,6 +43,6 @@ eliminación de ejemplos, la ampliación de auditoría y los ajustes de permisos
   comportamiento normal.
 - `gofmt`: sin diferencias.
 
-Los e2e que requieren PostgreSQL real, el `pnpm verify` completo y los escaneos del commit
-final deben ejecutarse en CI/Linux tras el push. Los reportes históricos de noviembre se
+Los e2e con PostgreSQL real, el `pnpm verify` completo y los escaneos se ejecutan en CI en
+cada PR y en cada push a `main`. Los reportes históricos de noviembre se
 conservan en `docs/evidencias/` únicamente como registro del Hito 0.

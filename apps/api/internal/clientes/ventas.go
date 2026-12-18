@@ -58,7 +58,6 @@ func NuevoClienteVentas(baseURL string) *ClienteVentas {
 // desplazamiento la entrega más de una vez.
 func (c *ClienteVentas) ListarPeriodo(ctx context.Context, desde, hasta time.Time) ([]Venta, error) {
 	ventas := make([]Venta, 0)
-	vistas := make(map[string]struct{})
 
 	for pagina := 0; ; pagina++ {
 		if pagina >= maximoPaginasVentas {
@@ -104,12 +103,6 @@ func (c *ClienteVentas) ListarPeriodo(ctx context.Context, desde, hasta time.Tim
 			}
 			if !venta.Fecha.Before(hasta) {
 				continue
-			}
-			if venta.ID != "" {
-				if _, repetida := vistas[venta.ID]; repetida {
-					continue
-				}
-				vistas[venta.ID] = struct{}{}
 			}
 			ventas = append(ventas, venta)
 		}

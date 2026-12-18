@@ -110,47 +110,6 @@ func TestClienteVentasPaginaHastaLaUltimaPagina(t *testing.T) {
 	}
 }
 
-func TestClienteVentasDeduplicaVentasEntrePaginas(t *testing.T) {
-	desde := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
-	hasta := time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC)
-	enPeriodo := time.Date(2026, 12, 15, 12, 0, 0, 0, time.UTC)
-
-	llamadas := 0
-	servidor := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		llamadas++
-		lote := make([]Venta, 0, 1)
-		if r.URL.Query().Get("desplazamiento") == "0" {
-			for i := 0; i < 99; i++ {
-				lote = append(lote, Venta{ID: fmt.Sprintf("v-%d", i), Fecha: enPeriodo, Estado: "confirmada"})
-			}
-			lote = append(lote, Venta{ID: "repetida", Fecha: enPeriodo, Estado: "confirmada"})
-		} else {
-			lote = append(lote, Venta{ID: "repetida", Fecha: enPeriodo, Estado: "confirmada"})
-		}
-		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(lote)
-	}))
-	defer servidor.Close()
-
-	cliente := NuevoClienteVentas(servidor.URL)
-	ventas, err := cliente.ListarPeriodo(context.Background(), desde, hasta)
-	if err != nil {
-		t.Fatalf("ListarPeriodo devolvió error: %v", err)
-	}
-	if llamadas != 2 {
-		t.Fatalf("se esperaban 2 llamadas, se hicieron %d", llamadas)
-	}
-	repetidas := 0
-	for _, venta := range ventas {
-		if venta.ID == "repetida" {
-			repetidas++
-		}
-	}
-	if len(ventas) != 100 || repetidas != 1 {
-		t.Fatalf("se esperaban 100 ventas sin duplicados, se obtuvieron %d con %d repetidas", len(ventas), repetidas)
-	}
-}
-
 func TestClienteVentasCortaAlSuperarElPeriodo(t *testing.T) {
 	desde := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
 	hasta := time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC)

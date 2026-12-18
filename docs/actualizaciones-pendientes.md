@@ -7,7 +7,7 @@ vigente es:
 | --------------------- | ------------------------------ | ------------------------------------- |
 | Go / toolchain        | 1.26.0 + `toolchain go1.26.11` | `apps/api/go.mod`, CI y Dockerfiles   |
 | `golang.org/x/text`   | 0.41.0                         | `apps/api/go.mod`                     |
-| Vite                  | 8.1.6                          | `pnpm-workspace.yaml`                 |
+| Vite                  | 8.1.7                          | `pnpm-workspace.yaml`                 |
 | Vitest / coverage-v8  | 4.1.12                         | `pnpm-workspace.yaml`                 |
 | Goose                 | v3.30.1                        | `Makefile`, `Dockerfile.migrate` y CI |
 | Alpine de migraciones | 3.24.4                         | `apps/api/Dockerfile.migrate`         |

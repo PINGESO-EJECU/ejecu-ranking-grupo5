@@ -22,7 +22,10 @@ eliminación de ejemplos, la ampliación de auditoría y los ajustes de permisos
 - `go test -tags e2e ./e2e -run '^$'`: compilación de e2e aprobada.
 - `tsc --noEmit` en `apps/web`: aprobado tras regenerar tipos.
 - Vitest en `apps/web`: 5 archivos, 16 pruebas aprobadas; cobertura local de líneas 93,96%.
-- `vite build`: aprobado.
+- Vite actualizado de 8.1.6 a 8.1.7 por el aviso crítico `GHSA-p4f5-76q4-ffq7`; lockfile
+  regenerado con pnpm.
+- `pnpm audit --audit-level high`: **sin vulnerabilidades conocidas**.
+- `vite build`: aprobado con Vite 8.1.7.
 - `oxlint --deny-warnings` + `scripts/arquitectura.mjs`: aprobado.
 - `prettier --check .`: aprobado.
 - Contrato OpenAPI regenerado coincide con `contracts/openapi.yaml`; sqlc regenerado sin

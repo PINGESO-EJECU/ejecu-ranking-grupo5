@@ -61,8 +61,11 @@ func TestProtegerExigeTokenValidoSalvoSalud(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	vigente := jwt.RegisteredClaims{Subject: "usuario", ExpiresAt: jwt.NewNumericDate(time.Now().Add(time.Hour))}
-	vencido := jwt.RegisteredClaims{Subject: "usuario", ExpiresAt: jwt.NewNumericDate(time.Now().Add(-time.Hour))}
+	const usuarioPrueba = "11111111-1111-4111-8111-111111111111"
+	vigente := jwt.RegisteredClaims{Subject: usuarioPrueba, ExpiresAt: jwt.NewNumericDate(time.Now().Add(time.Hour))}
+	vencido := jwt.RegisteredClaims{Subject: usuarioPrueba, ExpiresAt: jwt.NewNumericDate(time.Now().Add(-time.Hour))}
+	sinSubject := jwt.RegisteredClaims{ExpiresAt: jwt.NewNumericDate(time.Now().Add(time.Hour))}
+	subjectInvalido := jwt.RegisteredClaims{Subject: "usuario", ExpiresAt: jwt.NewNumericDate(time.Now().Add(time.Hour))}
 	compartida := make([]byte, 32)
 	if _, err = rand.Read(compartida); err != nil {
 		t.Fatal(err)
@@ -83,7 +86,9 @@ func TestProtegerExigeTokenValidoSalvoSalud(t *testing.T) {
 		{"esquema distinto", "/api/v1/ejemplos", "", "Basic abc", http.StatusUnauthorized},
 		{"token mal formado", "/api/v1/ejemplos", "", "Bearer no-es-jwt", http.StatusUnauthorized},
 		{"vencido", "/api/v1/ejemplos", "", "Bearer " + firmar(t, privada, vencido), http.StatusUnauthorized},
-		{"sin exp", "/api/v1/ejemplos", "", "Bearer " + firmar(t, privada, jwt.RegisteredClaims{Subject: "usuario"}), http.StatusUnauthorized},
+		{"sin exp", "/api/v1/ejemplos", "", "Bearer " + firmar(t, privada, jwt.RegisteredClaims{Subject: usuarioPrueba}), http.StatusUnauthorized},
+		{"sin subject", "/api/v1/ejemplos", "", "Bearer " + firmar(t, privada, sinSubject), http.StatusUnauthorized},
+		{"subject inválido", "/api/v1/ejemplos", "", "Bearer " + firmar(t, privada, subjectInvalido), http.StatusUnauthorized},
 		{"otra llave", "/api/v1/ejemplos", "", "Bearer " + firmar(t, otraPrivada, vigente), http.StatusUnauthorized},
 		{"algoritmo no permitido", "/api/v1/ejemplos", "", "Bearer " + simetrico, http.StatusUnauthorized},
 		{"ruta de salud con sufijo", "/healthz/extra", "", "", http.StatusUnauthorized},

@@ -8,11 +8,16 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-type Ejemplo struct {
-	ID          pgtype.UUID        `json:"id"`
-	Nombre      string             `json:"nombre"`
-	Descripcion string             `json:"descripcion"`
-	CreadoEn    pgtype.Timestamptz `json:"creado_en"`
+type Auditorium struct {
+	ID         pgtype.UUID        `json:"id"`
+	UsuarioID  string             `json:"usuario_id"`
+	Accion     string             `json:"accion"`
+	Recurso    string             `json:"recurso"`
+	RecursoID  pgtype.UUID        `json:"recurso_id"`
+	RequestID  string             `json:"request_id"`
+	Parametros []byte             `json:"parametros"`
+	Resultado  []byte             `json:"resultado"`
+	CreadaEn   pgtype.Timestamptz `json:"creada_en"`
 }
 
 type ResultadosAnalitico struct {

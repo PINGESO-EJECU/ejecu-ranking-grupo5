@@ -1,3 +1,7 @@
+> **Registro histórico del Hito 0 (8 de noviembre de 2026).** No refleja el estado actual
+> del repositorio ni las versiones vigentes; consultar `estado-actual.md` y
+> `../actualizaciones-pendientes.md`.
+
 # Validación local — 8 de noviembre de 2026
 
 Rama `feat/pipeline-hito0`, HEAD `ed6f74d33d696eb4cafe807291f3f891451928b1`.

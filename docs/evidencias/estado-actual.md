@@ -1,0 +1,34 @@
+# Estado actual y evidencia
+
+Fecha de revisión local: 18 de diciembre de 2026.
+
+## Commit remoto de referencia
+
+`dbcfe31` en `main` (merge del PR #30):
+
+- Checks de GitHub Actions: `calidad`, `seguridad` e `imagen` en **success**.
+- SonarCloud: Quality Gate **OK**; cobertura nueva **85,5%**, duplicación **0%**,
+  hotspots revisados **100%**, ratings A.
+- Verificación consultada en GitHub Actions y SonarCloud.
+
+Estos resultados corresponden al código ya integrado en `main` antes de los cambios
+locales de este árbol de trabajo. No acreditan todavía el commit final que incluya la
+eliminación de ejemplos, la ampliación de auditoría y los ajustes de permisos.
+
+## Verificación local de este árbol
+
+- `go test -count=1 ./internal/... ./cmd/...`: aprobado.
+- `go vet ./...`: sin errores.
+- `go test -tags e2e ./e2e -run '^$'`: compilación de e2e aprobada.
+- `tsc --noEmit` en `apps/web`: aprobado tras regenerar tipos.
+- Vitest en `apps/web`: 5 archivos, 16 pruebas aprobadas; cobertura local de líneas 93,96%.
+- `vite build`: aprobado.
+- `oxlint --deny-warnings` + `scripts/arquitectura.mjs`: aprobado.
+- `prettier --check .`: aprobado.
+- Contrato OpenAPI regenerado coincide con `contracts/openapi.yaml`; sqlc regenerado sin
+  archivos de ejemplo.
+- `gofmt`: sin diferencias.
+
+Los e2e que requieren PostgreSQL real, el `pnpm verify` completo y los escaneos del commit
+final deben ejecutarse en CI/Linux tras el push. Los reportes históricos de noviembre se
+conservan en `docs/evidencias/` únicamente como registro del Hito 0.

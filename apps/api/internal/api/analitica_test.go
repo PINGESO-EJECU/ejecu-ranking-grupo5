@@ -63,7 +63,7 @@ func solicitarAnalitica(t *testing.T, mux http.Handler, ruta string) (int, []byt
 }
 
 func TestRentabilidadExponeContratoCodex(t *testing.T) {
-	mux, _ := Nueva(baseFalsa{}, "test", nil, servicioRentabilidadDePrueba())
+	mux, _ := Nueva(baseFalsa{}, "test", servicioRentabilidadDePrueba())
 
 	estado, cuerpo := solicitarAnalitica(t, mux, "/api/v1/rankings/productos?desde=2026-11-10&hasta=2026-11-10&limite=1")
 	if estado != http.StatusOK {
@@ -113,7 +113,7 @@ func TestRentabilidadExponeContratoCodex(t *testing.T) {
 }
 
 func TestRentabilidadRechazaPeriodoInvertido(t *testing.T) {
-	mux, _ := Nueva(baseFalsa{}, "test", nil, servicioRentabilidadDePrueba())
+	mux, _ := Nueva(baseFalsa{}, "test", servicioRentabilidadDePrueba())
 
 	estado, cuerpo := solicitarAnalitica(t, mux, "/api/v1/rentabilidad/total?desde=2026-11-12&hasta=2026-11-10")
 	if estado != http.StatusBadRequest {

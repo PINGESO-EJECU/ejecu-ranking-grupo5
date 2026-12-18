@@ -14,8 +14,11 @@ if (process.argv[2] === 'generated') {
     ejecutar('git', ['ls-files', '--error-unmatch', '--', archivo])
     if (!statSync(archivo).size) throw new Error(`Generado vacío: ${archivo}`)
   }
-  if (!/^  \/api\/v1\/ejemplos:/m.test(readFileSync('contracts/openapi.yaml', 'utf8')))
-    throw new Error('Contrato de plantilla desactualizado: ejecutar pnpm codegen')
+  const contrato = readFileSync('contracts/openapi.yaml', 'utf8')
+  if (!/^  \/api\/v1\/rankings\/productos:/m.test(contrato))
+    throw new Error('Contrato de ranking desactualizado: ejecutar pnpm codegen')
+  if (/^  \/api\/v1\/ejemplos:/m.test(contrato))
+    throw new Error('El contrato no debe exponer el módulo de ejemplo retirado')
   const rutas = ['contracts', 'apps/web/src/api', 'apps/api/internal/repository']
   ejecutar('git', ['diff', '--exit-code', 'HEAD', '--', ...rutas])
   const nuevos = ejecutar('git', [

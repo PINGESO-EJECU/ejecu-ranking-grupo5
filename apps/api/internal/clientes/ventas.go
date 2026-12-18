@@ -54,9 +54,11 @@ func NuevoClienteVentas(baseURL string) *ClienteVentas {
 
 // ListarPeriodo devuelve las ventas dentro de [desde, hasta). El servicio
 // vuelve a filtrar por seguridad, pero el cliente ya descarta lo que no
-// corresponde al período.
+// corresponde al período y evita repetir una venta si la paginación por
+// desplazamiento la entrega más de una vez.
 func (c *ClienteVentas) ListarPeriodo(ctx context.Context, desde, hasta time.Time) ([]Venta, error) {
 	ventas := make([]Venta, 0)
+	vistas := make(map[string]struct{})
 
 	for pagina := 0; ; pagina++ {
 		if pagina >= maximoPaginasVentas {
@@ -102,6 +104,12 @@ func (c *ClienteVentas) ListarPeriodo(ctx context.Context, desde, hasta time.Tim
 			}
 			if !venta.Fecha.Before(hasta) {
 				continue
+			}
+			if venta.ID != "" {
+				if _, repetida := vistas[venta.ID]; repetida {
+					continue
+				}
+				vistas[venta.ID] = struct{}{}
 			}
 			ventas = append(ventas, venta)
 		}

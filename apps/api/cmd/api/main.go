@@ -62,7 +62,7 @@ func ejecutar() error {
 		clientes.NuevoClienteVentas(cfg.VentasURL),
 		nil,
 	)
-	mux, _ := api.Nueva(base, cfg.Entorno, service.Nuevo(store.Nuevo(consultas)), analitica)
+	mux, _ := api.Nueva(base, cfg.Entorno, analitica)
 	protegido, err := api.Proteger(ctx, cfg.AuthJWKSURL, mux)
 	if err != nil {
 		return errors.New("AUTH_JWKS_URL inválido")

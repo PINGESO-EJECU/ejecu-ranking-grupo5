@@ -32,6 +32,10 @@ func (s *Resultados) Guardar(ctx context.Context, resultado service.ResultadoPer
 		Costo:                resultado.Costo,
 		Margen:               resultado.Margen,
 		Payload:              resultado.Payload,
+		UsuarioID:            resultado.UsuarioID,
+		Accion:               resultado.Accion,
+		Recurso:              resultado.Recurso,
+		RequestID:            resultado.RequestID,
 	})
 	if err != nil {
 		return fmt.Errorf("guardar resultado analítico: %w", err)

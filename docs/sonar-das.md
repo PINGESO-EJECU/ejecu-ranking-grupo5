@@ -1,3 +1,8 @@
+> **Actualización de estado:** el proyecto mantiene el gate `Sonar way` (id 9). En la
+> última consulta al commit remoto `dbcfe31` el Quality Gate estaba **OK**, con cobertura
+> nueva 85,5%, duplicación 0% y hotspots revisados 100%. Sigue pendiente conciliar el
+> operador de duplicación `<= 3%` del gate con el `< 3%` del DAS.
+
 # Quality Gate actual frente al DAS
 
 Consulta de solo lectura realizada el 8 de noviembre de 2026. Proyecto

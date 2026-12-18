@@ -1,3 +1,7 @@
+> **Registro histórico del Hito 0.** Las versiones y bloqueos descritos aquí fueron
+> resueltos o actualizados después; el estado vigente está en
+> `evidencias/estado-actual.md` y `actualizaciones-pendientes.md`.
+
 # Pipeline de calidad y seguridad — Hito 0
 
 Estado: implementación preparada para revisión en PR en borrador. **Hito no cerrado.**

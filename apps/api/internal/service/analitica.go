@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"math"
 	"sort"
+	"strings"
 	"time"
 
 	"github.com/danieldiaz77-LAB/pingeso-grupo5/apps/api/internal/clientes"
@@ -48,6 +49,10 @@ type ResultadoPersistible struct {
 	Costo                int64
 	Margen               int64
 	Payload              []byte
+	UsuarioID            string
+	Accion               string
+	Recurso              string
+	RequestID            string
 }
 
 type AnaliticaServicio struct {
@@ -348,9 +353,9 @@ func (s *AnaliticaServicio) CalcularRentabilidad(ctx context.Context, desde, has
 	return resultado, nil
 }
 
-// agregar reúne ventas y productos en una sola pasada. La elegibilidad de cada
-// línea depende del producto actual (existe y permite venta) y del costo
-// histórico registrado en la venta.
+// agregar reúne ventas y productos en una sola pasada. Cada venta se cuenta
+// una sola vez y el nombre histórico se toma de la línea de venta para no
+// perder productos dados de baja o desactivados.
 func (s *AnaliticaServicio) agregar(ctx context.Context, desde, hasta time.Time) (*agregado, error) {
 	if s.productos == nil || s.ventas == nil {
 		return nil, fmt.Errorf("%w: proveedores no configurados", ErrProveedor)
@@ -372,6 +377,7 @@ func (s *AnaliticaServicio) agregar(ctx context.Context, desde, hasta time.Time)
 	}
 
 	datos := &agregado{porProducto: make(map[string]*acumulado), costoConocido: true}
+	ventasVistas := make(map[string]struct{}, len(listaVentas))
 	for _, venta := range listaVentas {
 		if venta.Estado != "confirmada" {
 			continue
@@ -379,13 +385,31 @@ func (s *AnaliticaServicio) agregar(ctx context.Context, desde, hasta time.Time)
 		if venta.Fecha.Before(desde) || !venta.Fecha.Before(hasta) {
 			continue
 		}
+		if venta.ID != "" {
+			if _, repetida := ventasVistas[venta.ID]; repetida {
+				continue
+			}
+			ventasVistas[venta.ID] = struct{}{}
+		}
 		datos.ventasConsideradas++
 
 		for _, detalle := range venta.Detalles {
-			producto, existe := productosPorID[detalle.ProductoID]
-			if !existe || !producto.PermiteVenta || detalle.Cantidad <= 0 {
+			if detalle.Cantidad <= 0 {
 				datos.omitidos++
 				continue
+			}
+
+			producto, existe := productosPorID[detalle.ProductoID]
+			nombre := strings.TrimSpace(detalle.Nombre)
+			sku := ""
+			if existe {
+				if nombre == "" {
+					nombre = producto.Nombre
+				}
+				sku = producto.SKU
+			}
+			if nombre == "" {
+				nombre = detalle.ProductoID
 			}
 
 			unidades := int64(detalle.Cantidad)
@@ -398,7 +422,14 @@ func (s *AnaliticaServicio) agregar(ctx context.Context, desde, hasta time.Time)
 
 			acumuladoProducto := datos.porProducto[detalle.ProductoID]
 			if acumuladoProducto == nil {
-				acumuladoProducto = &acumulado{producto: producto, costoConocido: true}
+				acumuladoProducto = &acumulado{
+					producto: clientes.Producto{
+						ID:     detalle.ProductoID,
+						SKU:    sku,
+						Nombre: nombre,
+					},
+					costoConocido: true,
+				}
 				datos.porProducto[detalle.ProductoID] = acumuladoProducto
 			}
 			if err := sumar(&acumuladoProducto.unidades, unidades); err != nil {
@@ -454,6 +485,8 @@ func (s *AnaliticaServicio) persistir(
 		return err
 	}
 
+	accion, recurso := accionYRecurso(tipo)
+	auditoria := auditoriaDeContexto(ctx, accion, recurso)
 	resultado := ResultadoPersistible{
 		Tipo:                 tipo,
 		Desde:                desde,
@@ -467,11 +500,28 @@ func (s *AnaliticaServicio) persistir(
 		Costo:                datos.costo,
 		Margen:               margen,
 		Payload:              payload,
+		UsuarioID:            auditoria.UsuarioID,
+		Accion:               auditoria.Accion,
+		Recurso:              auditoria.Recurso,
+		RequestID:            auditoria.RequestID,
 	}
 	if err := s.almacen.Guardar(ctx, resultado); err != nil {
 		return fmt.Errorf("%w: %v", ErrPersistencia, err)
 	}
 	return nil
+}
+
+func accionYRecurso(tipo string) (string, string) {
+	switch tipo {
+	case "ranking":
+		return "ranking:calcular", "/api/v1/rankings/productos"
+	case "margen":
+		return "rentabilidad:calcular", "/api/v1/rentabilidad/productos"
+	case "rentabilidad":
+		return "rentabilidad:calcular", "/api/v1/rentabilidad/total"
+	default:
+		return tipo + ":calcular", "/api/v1/" + tipo
+	}
 }
 
 func validarPeriodo(desde, hasta time.Time) error {

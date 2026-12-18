@@ -4,8 +4,9 @@ function ejecutar(cmd, args, binario = false) {
   const r = spawnSync(cmd, args, { encoding: binario ? 'buffer' : 'utf8' })
   if (r.error) throw r.error
   if (r.status !== 0) {
+    const salida = binario ? r.stdout?.toString('utf8') : r.stdout
     const error = binario ? r.stderr?.toString('utf8') : r.stderr
-    throw new Error(`${cmd} fall�� (${r.status}): ${error}`)
+    throw new Error(`${cmd} falló (${r.status}):\n${error ?? ''}\n${salida ?? ''}`)
   }
   return r.stdout
 }
@@ -14,8 +15,11 @@ if (process.argv[2] === 'generated') {
     ejecutar('git', ['ls-files', '--error-unmatch', '--', archivo])
     if (!statSync(archivo).size) throw new Error(`Generado vacío: ${archivo}`)
   }
-  if (!/^  \/api\/v1\/ejemplos:/m.test(readFileSync('contracts/openapi.yaml', 'utf8')))
-    throw new Error('Contrato de plantilla desactualizado: ejecutar pnpm codegen')
+  const contrato = readFileSync('contracts/openapi.yaml', 'utf8')
+  if (!/^  \/api\/v1\/rankings\/productos:/m.test(contrato))
+    throw new Error('Contrato de ranking desactualizado: ejecutar pnpm codegen')
+  if (/^  \/api\/v1\/ejemplos:/m.test(contrato))
+    throw new Error('El contrato no debe exponer el módulo de ejemplo retirado')
   const rutas = ['contracts', 'apps/web/src/api', 'apps/api/internal/repository']
   ejecutar('git', ['diff', '--exit-code', 'HEAD', '--', ...rutas])
   const nuevos = ejecutar('git', [
@@ -63,6 +67,9 @@ if (process.argv[2] === 'generated') {
         'contracts/openapi.yaml',
         '--fail-on',
         'ERR',
+        // El módulo de ejemplo se retiró con una migración nueva; se excluye solo esa ruta técnica.
+        '--unmatch-path',
+        '^/api/v1/ejemplos$',
       ]),
     )
   }

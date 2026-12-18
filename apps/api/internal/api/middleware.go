@@ -8,10 +8,12 @@ import (
 	"strings"
 
 	"github.com/danieldiaz77-LAB/pingeso-grupo5/apps/api/internal/clientes"
+	"github.com/danieldiaz77-LAB/pingeso-grupo5/apps/api/internal/sesion"
 )
 
 // ConCredencial copia la sesión entrante y el X-Request-Id al contexto para
-// que los clientes de Productos y Ventas puedan reenviarlos.
+// que los clientes de Productos y Ventas puedan reenviarlos y la auditoría
+// registre la correlación de la solicitud.
 func ConCredencial(siguiente http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		credencial := clientes.Credencial{RequestID: r.Header.Get("X-Request-Id")}
@@ -22,6 +24,9 @@ func ConCredencial(siguiente http.Handler) http.Handler {
 			credencial.Token = strings.TrimSpace(autorizacion[len("bearer "):])
 		}
 		ctx := clientes.ConCredencial(r.Context(), credencial)
+		datos := sesion.DeContexto(ctx)
+		datos.RequestID = credencial.RequestID
+		ctx = sesion.Con(ctx, datos)
 		siguiente.ServeHTTP(w, r.WithContext(ctx))
 	})
 }

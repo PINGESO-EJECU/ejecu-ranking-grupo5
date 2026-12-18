@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { App } from '../src/app'
-test('presenta el alcance técnico sin atribuir funcionalidades de negocio', () => {
+test('presenta el módulo de ranking y rentabilidad', () => {
   const html = renderToStaticMarkup(<App />)
-  expect(html).toContain('<h1>Entorno técnico PINGESO</h1>')
-  expect(html).toContain('Contrato funcional pendiente')
+  expect(html).toContain('Ranking y rentabilidad')
+  expect(html).toContain('Aplicar filtros')
 })

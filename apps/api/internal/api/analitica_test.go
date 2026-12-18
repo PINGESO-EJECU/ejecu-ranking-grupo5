@@ -62,7 +62,7 @@ func solicitarAnalitica(t *testing.T, mux http.Handler, ruta string) (int, []byt
 	return respuesta.Code, respuesta.Body.Bytes()
 }
 
-func TestRentabilidadExponeContratoCodex(t *testing.T) {
+func TestRentabilidadExponeContrato(t *testing.T) {
 	mux, _ := Nueva(baseFalsa{}, "test", servicioRentabilidadDePrueba())
 
 	estado, cuerpo := solicitarAnalitica(t, mux, "/api/v1/rankings/productos?desde=2026-11-10&hasta=2026-11-10&limite=1")

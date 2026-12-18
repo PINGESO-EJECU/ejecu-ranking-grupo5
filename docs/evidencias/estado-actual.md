@@ -28,6 +28,9 @@ eliminación de ejemplos, la ampliación de auditoría y los ajustes de permisos
 - `vite build`: aprobado con Vite 8.1.7.
 - `oxlint --deny-warnings` + `scripts/arquitectura.mjs`: aprobado.
 - `prettier --check .`: aprobado.
+- CI de seguridad: Gitleaks `v8.30.1` se ejecuta con la CLI oficial fijada por versión
+  en lugar de `gitleaks-action`, porque la action v3 exige una licencia para
+  organizaciones (`GITLEAKS_LICENSE`).
 - Contrato OpenAPI regenerado coincide con `contracts/openapi.yaml`; sqlc regenerado sin
   archivos de ejemplo.
 - `gofmt`: sin diferencias.

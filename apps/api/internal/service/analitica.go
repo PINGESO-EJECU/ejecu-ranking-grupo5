@@ -377,12 +377,19 @@ func (s *AnaliticaServicio) agregar(ctx context.Context, desde, hasta time.Time)
 	}
 
 	datos := &agregado{porProducto: make(map[string]*acumulado), costoConocido: true}
+	ventasVistas := make(map[string]struct{}, len(listaVentas))
 	for _, venta := range listaVentas {
 		if venta.Estado != "confirmada" {
 			continue
 		}
 		if venta.Fecha.Before(desde) || !venta.Fecha.Before(hasta) {
 			continue
+		}
+		if venta.ID != "" {
+			if _, repetida := ventasVistas[venta.ID]; repetida {
+				continue
+			}
+			ventasVistas[venta.ID] = struct{}{}
 		}
 		datos.ventasConsideradas++
 

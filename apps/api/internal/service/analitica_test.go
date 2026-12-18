@@ -248,6 +248,33 @@ func TestCalcularRechazaPeriodoInvalido(t *testing.T) {
 	}
 }
 
+func TestCalcularDeduplicaVentasYOmiteCantidadInvalida(t *testing.T) {
+	almacen := &almacenResultadosFalso{}
+	productos := productosFalsos{productos: []clientes.Producto{
+		productoDePrueba("p1", "A-000001", true),
+	}}
+	repetida := ventaDePrueba("v1", inicioPeriodo.Add(time.Hour),
+		detalleDePrueba("p1", 2, 100, 300),
+	)
+	invalida := ventaDePrueba("v2", inicioPeriodo.Add(2*time.Hour),
+		detalleDePrueba("p1", 0, 100, 0),
+		detalleDePrueba("p1", 1, 100, 150),
+	)
+	ventas := ventasFalsas{ventas: []clientes.Venta{repetida, repetida, invalida}}
+	servicio := servicioDePrueba(almacen, productos, ventas)
+
+	resultado, err := servicio.CalcularRanking(context.Background(), inicioPeriodo, finPeriodo, 10)
+	if err != nil {
+		t.Fatalf("CalcularRanking devolvió error: %v", err)
+	}
+	if resultado.VentasConsideradas != 2 || resultado.UnidadesConsideradas != 3 || resultado.Omitidos != 1 {
+		t.Fatalf("conteos inesperados: %+v", resultado)
+	}
+	if len(resultado.Productos) != 1 || resultado.Productos[0].Unidades != 3 {
+		t.Fatalf("productos inesperados: %+v", resultado.Productos)
+	}
+}
+
 func TestCalcularPropagaProveedorCaido(t *testing.T) {
 	casos := map[string]*AnaliticaServicio{
 		"productos": servicioDePrueba(&almacenResultadosFalso{}, productosFalsos{err: errors.New("caído")}, ventasFalsas{}),

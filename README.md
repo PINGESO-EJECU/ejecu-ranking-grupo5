@@ -6,8 +6,7 @@ seguridad en CI.
 
 ## Estado actual
 
-Hito 2 implementado en el árbol de trabajo, pendiente de commit/PR y de ejecución de los
-e2e reales del commit final:
+Hito 2 integrado en `main` (PR #33), con los jobs `calidad`, `seguridad` e `imagen` en verde:
 
 - Lógica real de ranking, margen por producto y rentabilidad total, sin respuestas
   simuladas en el backend.
@@ -66,8 +65,8 @@ La matriz está cubierta en `apps/api/internal/api/acceso_test.go`.
   revisión vigente; el cliente actual tolera los campos adicionales del contrato nuevo.
 - Confirmar con G6/Manuel los nombres definitivos de permisos y la validación de
   `iss`/`aud` si el contrato de identidad lo exige.
-- El e2e real del commit final y las capturas/reportes de integración deben regenerarse
-  tras el push.
+- El e2e real corre en CI con PostgreSQL; G3 y G9 se simulan con servidores falsos. Falta
+  el recorrido con los servicios publicados de ambos grupos.
 
 ## Ejecución local
 
@@ -107,13 +106,12 @@ y después `backend`. Los puertos públicos no se asumen por el número del grup
 
 ## Próximos pasos hacia Hito 3 / Ensamblaje LPS
 
-1. Commitear y pushear la lógica actual; ejecutar CI y e2e real, y actualizar evidencias.
-2. Validar con G3/G9 reales los contratos y datos de integración; ajustar clientes y
+1. Validar con G3/G9 reales los contratos y datos de integración; ajustar clientes y
    contrato externo si corresponde.
-3. Publicar imágenes `api`/`migrate` con SBOM y firma, y el paquete UI versionado con el
+2. Publicar imágenes `api`/`migrate` con SBOM y firma, y el paquete UI versionado con el
    contrato que consume.
-4. Ejecutar el recorrido integrado con imágenes publicadas, sesión/permisos y Compose.
-5. Completar la guía de consumidores y la presentación de aceptación.
+3. Ejecutar el recorrido integrado con imágenes publicadas, sesión/permisos y Compose.
+4. Completar la guía de consumidores y la presentación de aceptación.
 
 ## Documentación
 

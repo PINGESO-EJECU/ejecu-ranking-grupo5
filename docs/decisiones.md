@@ -28,6 +28,14 @@
 - La matriz está cubierta en `apps/api/internal/api/acceso_test.go`; los nombres definitivos
   deben confirmarse con G6/Manuel antes de publicar el paquete UI.
 
+## Contrato y retiro del módulo de ejemplo
+
+- `/api/v1/ejemplos` era un endpoint técnico de la plantilla, sin consumidores de negocio.
+  Fue retirado junto con su tabla mediante la migración `202612170002_eliminar_ejemplos.sql`.
+- `pnpm check:contract` excluye explícitamente solo la ruta retirada `/api/v1/ejemplos` de
+  la comparación con la base; cualquier otro cambio incompatible sigue bloqueando el PR
+  mediante `oasdiff breaking --fail-on ERR`.
+
 ## Dependencias
 
 - **Ventas (G9):** `GET /api/ventas` acepta `limite` y `desplazamiento`. Devuelve ventas con

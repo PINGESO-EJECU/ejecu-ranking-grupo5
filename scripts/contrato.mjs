@@ -4,8 +4,9 @@ function ejecutar(cmd, args, binario = false) {
   const r = spawnSync(cmd, args, { encoding: binario ? 'buffer' : 'utf8' })
   if (r.error) throw r.error
   if (r.status !== 0) {
+    const salida = binario ? r.stdout?.toString('utf8') : r.stdout
     const error = binario ? r.stderr?.toString('utf8') : r.stderr
-    throw new Error(`${cmd} fall�� (${r.status}): ${error}`)
+    throw new Error(`${cmd} falló (${r.status}):\n${error ?? ''}\n${salida ?? ''}`)
   }
   return r.stdout
 }
@@ -66,6 +67,9 @@ if (process.argv[2] === 'generated') {
         'contracts/openapi.yaml',
         '--fail-on',
         'ERR',
+        // El módulo de ejemplo se retiró con una migración nueva; se excluye solo esa ruta técnica.
+        '--unmatch-path',
+        '^/api/v1/ejemplos$',
       ]),
     )
   }

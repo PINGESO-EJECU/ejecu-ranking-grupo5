@@ -39,6 +39,10 @@ eliminación de ejemplos, la ampliación de auditoría y los ajustes de permisos
   **No vulnerabilities found**.
 - Contrato OpenAPI regenerado coincide con `contracts/openapi.yaml`; sqlc regenerado sin
   archivos de ejemplo.
+- `pnpm check:contract`: `oasdiff` ignora solo la ruta técnica retirada
+  `/api/v1/ejemplos` y mantiene el bloqueo de cualquier otro cambio incompatible.
+- El script de contrato ahora imprime `stdout` y `stderr` cuando un comando falla, para no
+  ocultar el detalle de `oasdiff`.
 - `gofmt`: sin diferencias.
 
 Los e2e que requieren PostgreSQL real, el `pnpm verify` completo y los escaneos del commit

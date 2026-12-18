@@ -66,7 +66,12 @@ func registrarAnalitica(api huma.API, svc *service.AnaliticaServicio) {
 	}
 	doc.Components.SecuritySchemes["sesion"] = &huma.SecurityScheme{Type: "apiKey", In: "cookie", Name: "sesion"}
 	operacion := func(id, ruta, resumen, descripcion, etiqueta string) huma.Operation {
+		permiso, definido := permisoPara(http.MethodGet, ruta)
+		if !definido {
+			panic("operación de analítica sin permiso: " + ruta)
+		}
 		return huma.Operation{
+			Extensions:  map[string]any{"x-permiso": permiso},
 			OperationID: id,
 			Method:      http.MethodGet,
 			Path:        ruta,

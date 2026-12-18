@@ -19,7 +19,7 @@ type Salud struct {
 
 func Nueva(base Comprobador, ambiente string, analitica *service.AnaliticaServicio) (*http.ServeMux, huma.API) {
 	mux := http.NewServeMux()
-	config := huma.DefaultConfig("Base técnica PINGESO", "0.0.0")
+	config := huma.DefaultConfig("Ranking y rentabilidad", "0.1.0")
 	config.DocsPath = "/api/docs"
 	config.OpenAPIPath = "/api/openapi"
 	config.SchemasPath = "/api/schemas"

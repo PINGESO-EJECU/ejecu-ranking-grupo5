@@ -71,7 +71,7 @@ La matriz está cubierta en `apps/api/internal/api/acceso_test.go`.
 
 ## Ejecución local
 
-Requisitos: Go 1.26.11, Node 22.22.0, pnpm 10.13.1, Docker/Compose y PostgreSQL 17.
+Requisitos: Go 1.26.12, Node 22.22.0, pnpm 10.13.1, Docker/Compose y PostgreSQL 17.
 
 ```sh
 corepack pnpm install --frozen-lockfile

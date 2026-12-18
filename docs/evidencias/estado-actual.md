@@ -31,6 +31,12 @@ eliminación de ejemplos, la ampliación de auditoría y los ajustes de permisos
 - CI de seguridad: Gitleaks `v8.30.1` se ejecuta con la CLI oficial fijada por versión
   en lugar de `gitleaks-action`, porque la action v3 exige una licencia para
   organizaciones (`GITLEAKS_LICENSE`).
+- Go actualizado a `1.26.12` en `go.mod`, CI y Dockerfiles por las vulnerabilidades de
+  stdlib corregidas en esa versión. Imagen de build fijada como
+  `golang:1.26.12-alpine3.24@sha256:331a6c8bb44067c328e5bf9b1dece056b1583432ece8f14fd160166c12fc98ef`
+  (digest del índice OCI verificado en el registro oficial).
+- `GOTOOLCHAIN=go1.26.12 go run golang.org/x/vuln/cmd/govulncheck@v1.9.0 ./...`:
+  **No vulnerabilities found**.
 - Contrato OpenAPI regenerado coincide con `contracts/openapi.yaml`; sqlc regenerado sin
   archivos de ejemplo.
 - `gofmt`: sin diferencias.

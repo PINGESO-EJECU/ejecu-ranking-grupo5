@@ -5,7 +5,7 @@ vigente es:
 
 | Componente            | Versión actual                 | Dónde se fija                         |
 | --------------------- | ------------------------------ | ------------------------------------- |
-| Go / toolchain        | 1.26.0 + `toolchain go1.26.11` | `apps/api/go.mod`, CI y Dockerfiles   |
+| Go / toolchain        | 1.26.0 + `toolchain go1.26.12` | `apps/api/go.mod`, CI y Dockerfiles   |
 | `golang.org/x/text`   | 0.41.0                         | `apps/api/go.mod`                     |
 | Vite                  | 8.1.7                          | `pnpm-workspace.yaml`                 |
 | Vitest / coverage-v8  | 4.1.12                         | `pnpm-workspace.yaml`                 |

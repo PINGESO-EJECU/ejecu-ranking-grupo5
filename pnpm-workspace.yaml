@@ -27,8 +27,8 @@ catalog:
   'vite': '8.1.6'
   'vitest': '4.1.12'
 
-# Conservar las versiones transitivas de la plantilla: compatibles con Node 22.22.0.
-# Ver docs/integracion/resolucion-msw.md.
+# Versiones transitivas fijadas para Node 22.22.0 y un lockfile revisado.
+# Ver docs/overrides-pnpm.md.
 overrides:
   '@inquirer/ansi': '2.0.10'
   '@inquirer/confirm': '6.3.5'

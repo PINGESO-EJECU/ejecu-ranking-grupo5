@@ -43,6 +43,10 @@ eliminación de ejemplos, la ampliación de auditoría y los ajustes de permisos
   `/api/v1/ejemplos` y mantiene el bloqueo de cualquier otro cambio incompatible.
 - El script de contrato ahora imprime `stdout` y `stderr` cuando un comando falla, para no
   ocultar el detalle de `oasdiff`.
+- SonarCloud recibe explícitamente `sonar.pullrequest.key`, `sonar.pullrequest.branch` y
+  `sonar.pullrequest.base` en eventos `pull_request`, evitando la autoconfiguración del PR
+  que fallaba al consultar la integración GitHub. En push a `main` el scan mantiene el
+  comportamiento normal.
 - `gofmt`: sin diferencias.
 
 Los e2e que requieren PostgreSQL real, el `pnpm verify` completo y los escaneos del commit

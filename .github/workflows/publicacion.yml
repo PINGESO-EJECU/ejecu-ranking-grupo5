@@ -1,0 +1,132 @@
+# Release de un hito. No reconstruye nada: toma las imágenes que ci.yml publicó y
+# firmó en main para el commit del tag, les agrega la etiqueta del hito y crea la
+# release con el contrato, los SBOM, el compose de integración y las versiones de
+# los proveedores.
+name: publicacion
+on:
+  push:
+    tags: ['hito-*']
+permissions:
+  contents: read
+concurrency:
+  group: publicacion-${{ github.ref }}
+  cancel-in-progress: false
+defaults:
+  run:
+    shell: bash
+env:
+  IMAGEN_BASE: ghcr.io/pingeso-ejecu/ejecu-ranking-grupo5
+  TRIVY_VERSION: v0.76.1
+  OASDIFF_VERSION: v1.35.0
+  COSIGN_VERSION: v3.1.4
+  COSIGN_SHA256: 424e2c97d0b45fd7a6b608a87f090f35633f4c23ece5f092d48bba11aaf4bbfa
+jobs:
+  release:
+    name: release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version: '1.26.12'
+          cache-dependency-path: apps/api/go.sum
+      - name: Comprobar que el tag apunta a un commit de main
+        run: |
+          set -euo pipefail
+          commit=$(git rev-list -n 1 "$GITHUB_REF_NAME")
+          if ! git merge-base --is-ancestor "$commit" origin/main; then
+            echo "::error::$GITHUB_REF_NAME apunta a $commit, que no está en main"
+            exit 1
+          fi
+          test -f compose.integracion.yaml || { echo "::error::falta compose.integracion.yaml en $GITHUB_REF_NAME"; exit 1; }
+          echo "CORTO=${commit::7}" >> "$GITHUB_ENV"
+      - name: Instalar Cosign verificado
+        run: |
+          set -euo pipefail
+          curl -fsSL -o /tmp/cosign "https://github.com/sigstore/cosign/releases/download/${COSIGN_VERSION}/cosign-linux-amd64"
+          echo "${COSIGN_SHA256}  /tmp/cosign" | sha256sum --check --strict
+          sudo install -m 0755 /tmp/cosign /usr/local/bin/cosign
+          cosign version
+      # Si main todavía no publicó este commit, falla: se reintenta cuando ci.yml termine.
+      - name: Verificar firma y SBOM de las imágenes de main
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          identidad="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/.github/workflows/ci.yml@refs/heads/main"
+          emisor="https://token.actions.githubusercontent.com"
+          for componente in api migrate; do
+            digest=$(docker buildx imagetools inspect "$IMAGEN_BASE-$componente:$CORTO" --format '{{json .Manifest}}' | jq -r .digest)
+            referencia="$IMAGEN_BASE-$componente@$digest"
+            cosign verify --certificate-identity "$identidad" --certificate-oidc-issuer "$emisor" "$referencia" > /dev/null
+            cosign verify-attestation --type cyclonedx --certificate-identity "$identidad" --certificate-oidc-issuer "$emisor" "$referencia" > /dev/null
+            echo "DIGEST_${componente^^}=$referencia" >> "$GITHUB_ENV"
+          done
+      # Mismo digest con otra etiqueta: la firma y el SBOM adjunto siguen valiendo.
+      - name: Etiquetar con el hito
+        run: |
+          set -euo pipefail
+          for componente in api migrate; do
+            variable="DIGEST_${componente^^}"
+            docker buildx imagetools create --tag "$IMAGEN_BASE-$componente:$GITHUB_REF_NAME" "${!variable}"
+          done
+      - name: SBOM CycloneDX api
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: ${{ env.TRIVY_VERSION }}
+          image-ref: ${{ env.DIGEST_API }}
+          format: cyclonedx
+          output: sbom-api.cdx.json
+      - name: SBOM CycloneDX migrate
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: ${{ env.TRIVY_VERSION }}
+          image-ref: ${{ env.DIGEST_MIGRATE }}
+          format: cyclonedx
+          output: sbom-migrate.cdx.json
+      - name: Contrato compatible con el hito anterior
+        run: |
+          set -euo pipefail
+          mkdir -p .tmp
+          previo=$(git tag -l 'hito-*' --sort=-v:refname | grep -vx "$GITHUB_REF_NAME" | head -n 1 || true)
+          if [ -z "$previo" ]; then
+            echo "Primera release: no hay hito anterior para comparar." > .tmp/cambios-contrato.md
+            exit 0
+          fi
+          git show "$previo:contracts/openapi.yaml" > .tmp/openapi-previo.yaml
+          go run "github.com/oasdiff/oasdiff@${OASDIFF_VERSION}" breaking .tmp/openapi-previo.yaml contracts/openapi.yaml --fail-on ERR
+          {
+            echo "Cambios del contrato respecto de $previo:"
+            echo
+            go run "github.com/oasdiff/oasdiff@${OASDIFF_VERSION}" changelog .tmp/openapi-previo.yaml contracts/openapi.yaml
+          } > .tmp/cambios-contrato.md
+      - name: Crear la release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          grep -E '^[[:space:]]+image:' compose.integracion.yaml | sed -E 's/^[[:space:]]+image:[[:space:]]*//' > versiones-proveedores.txt
+          {
+            echo "Imágenes firmadas con Cosign (keyless) desde ci.yml en main:"
+            echo
+            echo "- \`$DIGEST_API\`"
+            echo "- \`$DIGEST_MIGRATE\`"
+            echo
+            echo "Verificación:"
+            echo
+            echo '```'
+            echo "cosign verify --certificate-identity ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/.github/workflows/ci.yml@refs/heads/main --certificate-oidc-issuer https://token.actions.githubusercontent.com $DIGEST_API"
+            echo '```'
+            echo
+            cat .tmp/cambios-contrato.md
+          } > .tmp/notas.md
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --notes-file .tmp/notas.md \
+            contracts/openapi.yaml sbom-api.cdx.json sbom-migrate.cdx.json compose.integracion.yaml versiones-proveedores.txt

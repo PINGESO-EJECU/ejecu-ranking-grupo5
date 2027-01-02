@@ -29,22 +29,11 @@ func TestRentabilidadBinarioReal(t *testing.T) {
 	}))
 	defer productos.Close()
 
-	ventas := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		if r.URL.Query().Get("desplazamiento") != "0" {
-			_ = json.NewEncoder(w).Encode([]any{})
-			return
-		}
-		_ = json.NewEncoder(w).Encode([]map[string]any{{
-			"id": "venta-1", "vendedor_id": "v1", "fecha": "2026-11-10T12:00:00Z",
-			"medio_pago": "efectivo", "estado": "confirmada", "total": 340000,
-			"detalles": []map[string]any{
-				{"producto_id": "11111111-1111-4111-8111-111111111111", "nombre": "Cafe", "cantidad": 84, "precio_unitario": 2500, "costo_unitario": 1500, "subtotal": 210000},
-				{"producto_id": "22222222-2222-4222-8222-222222222222", "nombre": "Te", "cantidad": 52, "precio_unitario": 2500, "costo_unitario": 0, "subtotal": 130000},
-			},
-		}})
-	}))
-	defer ventas.Close()
+	venta := ventaConfirmada(idVenta1, "2026-11-10T12:00:00Z",
+		detalleVenta(idCafe, "Cafe", 84, 2500, 1500),
+		detalleVenta(idTe, "Te", 52, 2500, 0),
+	)
+	ventas := servidorVentasG9(t, [][]map[string]any{{venta}}, nil)
 
 	cerrar := iniciar(t, "test", baseDePrueba(t), "PRODUCTOS_URL="+productos.URL, "VENTAS_URL="+ventas.URL)
 	t.Cleanup(cerrar)
@@ -148,49 +137,78 @@ func ventaConfirmada(id, fecha string, detalles ...map[string]any) map[string]an
 		total += detalle["subtotal"].(int64)
 	}
 	return map[string]any{
-		"id": id, "vendedor_id": "v1", "fecha": fecha, "medio_pago": "efectivo",
+		"id": id, "vendedor_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", "version": "1", "fecha": fecha, "medio_pago": "efectivo",
 		"estado": "confirmada", "total": total, "detalles": detalles,
 	}
 }
 
-// servidorVentasPaginado simula un G9 que repite una venta entre la página 0 y
-// la siguiente. La página 0 trae 100 ventas para que el cliente pida la
-// próxima: 99 posteriores a todos los períodos consultados y venta-1. La
-// página siguiente repite venta-1 y agrega venta-2.
-func servidorVentasPaginado(t *testing.T, segundaPagina *atomic.Int32) *httptest.Server {
+const (
+	idVenta1 = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1"
+	idVenta2 = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2"
+)
+
+// servidorVentasG9 reproduce el contrato de listado paginado y detalle.
+func servidorVentasG9(t *testing.T, paginas [][]map[string]any, segundaPagina *atomic.Int32) *httptest.Server {
 	t.Helper()
-	venta1 := ventaConfirmada("venta-1", "2026-11-10T15:00:00Z",
+	detalles := make(map[string]map[string]any)
+	total := 0
+	for _, lote := range paginas {
+		for _, venta := range lote {
+			detalles[venta["id"].(string)] = venta
+		}
+		total += len(lote)
+	}
+	servidor := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		if r.URL.Path != "/api/ventas" {
+			venta, ok := detalles[strings.TrimPrefix(r.URL.Path, "/api/ventas/")]
+			if !ok {
+				w.WriteHeader(http.StatusNotFound)
+				return
+			}
+			_ = json.NewEncoder(w).Encode(venta)
+			return
+		}
+		pagina, _ := strconv.Atoi(r.URL.Query().Get("pagina"))
+		resumenes := []map[string]any{}
+		if pagina >= 1 && pagina <= len(paginas) {
+			for _, venta := range paginas[pagina-1] {
+				estado := venta["estado"]
+				if estado == "confirmada" {
+					estado = "emitida"
+				}
+				resumenes = append(resumenes, map[string]any{
+					"id": venta["id"], "vendedor_id": venta["vendedor_id"], "estado": estado,
+					"fecha": venta["fecha"], "medio_pago": venta["medio_pago"], "total": venta["total"], "detalle": nil,
+				})
+			}
+		}
+		if pagina == 2 && segundaPagina != nil {
+			segundaPagina.Add(1)
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"items": resumenes, "pagina": pagina, "tamano": 100, "total": total})
+	}))
+	t.Cleanup(servidor.Close)
+	return servidor
+}
+
+func servidorVentasPaginado(t *testing.T, segundaPagina *atomic.Int32) *httptest.Server {
+	venta1 := ventaConfirmada(idVenta1, "2026-11-10T15:00:00Z",
 		detalleVenta(idCafe, "Cafe", 10, 2500, 1500),
 		detalleVenta(idTe, "Te", 4, 2000, 800),
 	)
-	venta2 := ventaConfirmada("venta-2", "2026-11-10T12:00:00Z",
+	venta2 := ventaConfirmada(idVenta2, "2026-11-10T12:00:00Z",
 		detalleVenta(idTe, "Te", 8, 2000, 800),
 		detalleVenta(idPan, "Pan", 3, 1000, 700),
 	)
 	primera := make([]map[string]any, 0, 100)
 	for i := 1; i <= 99; i++ {
-		primera = append(primera, ventaConfirmada(fmt.Sprintf("relleno-%03d", i), "2026-11-12T12:00:00Z",
+		primera = append(primera, ventaConfirmada(fmt.Sprintf("bbbbbbbb-bbbb-4bbb-8bbb-%012d", i), "2026-11-12T12:00:00Z",
 			detalleVenta(idPan, "Pan", 1, 1000, 700),
 		))
 	}
 	primera = append(primera, venta1)
-
-	servidor := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		var lote []map[string]any
-		switch r.URL.Query().Get("desplazamiento") {
-		case "0":
-			lote = primera
-		case "100":
-			segundaPagina.Add(1)
-			lote = []map[string]any{venta1, venta2}
-		default:
-			lote = []map[string]any{}
-		}
-		_ = json.NewEncoder(w).Encode(lote)
-	}))
-	t.Cleanup(servidor.Close)
-	return servidor
+	return servidorVentasG9(t, [][]map[string]any{primera, {venta1, venta2}}, segundaPagina)
 }
 
 func servidorProductosConCostos(t *testing.T) *httptest.Server {
@@ -288,7 +306,7 @@ func TestRentabilidadVentaRepetidaEntrePaginas(t *testing.T) {
 	informe := "# Rentabilidad con venta repetida entre páginas\n" +
 		seccionPeriodo(t, "Período con ventas", "?desde=2026-11-10&hasta=2026-11-10")
 	if segundaPagina.Load() == 0 {
-		t.Fatal("el cliente no pidió la página con desplazamiento=100")
+		t.Fatal("el cliente no pidió la página 2")
 	}
 	informe += seccionPeriodo(t, "Período sin ventas", "?desde=2026-11-11&hasta=2026-11-11")
 	informe += "\n## Período invertido\n\n"

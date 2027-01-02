@@ -1,17 +1,16 @@
-// Adaptadores HTTP tipados contra el contrato de Productos (Grupo 3).
-// Cuando el Grupo 3 publique su contrato definitivo, este archivo se puede
-// reemplazar por un cliente generado con oapi-codegen sin cambiar el servicio.
 package clientes
 
 import (
 	"context"
-	"encoding/json"
+
 	"errors"
 	"fmt"
-	"io"
+
 	"net/http"
 	"strings"
 	"time"
+
+	"github.com/danieldiaz77-LAB/pingeso-grupo5/apps/api/internal/clientes/productosapi"
 )
 
 const limiteRespuesta = 8 << 20
@@ -36,37 +35,24 @@ type listarProductosRespuesta struct {
 }
 
 type ClienteProductos struct {
-	baseURL string
-	http    *http.Client
+	api productosapi.Client
 }
 
 func NuevoClienteProductos(baseURL string) *ClienteProductos {
-	return &ClienteProductos{
-		baseURL: strings.TrimRight(baseURL, "/"),
-		http:    &http.Client{Timeout: 5 * time.Second},
-	}
+	return &ClienteProductos{api: productosapi.Client{
+		Server: strings.TrimRight(baseURL, "/") + "/",
+		Client: &http.Client{Timeout: 5 * time.Second},
+	}}
 }
 
 func (c *ClienteProductos) Listar(ctx context.Context) ([]Producto, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.baseURL+"/api/productos", nil)
+	resp, err := c.api.ListarProductos(ctx, nil, editarSolicitudProveedor)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %v", ErrExterno, err)
 	}
-	aplicarCredencial(req, ctx)
-
-	resp, err := c.http.Do(req)
-	if err != nil {
-		return nil, fmt.Errorf("%w: %v", ErrExterno, err)
-	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("%w: productos respondió %d", ErrExterno, resp.StatusCode)
-	}
-
 	var cuerpo listarProductosRespuesta
-	if err := json.NewDecoder(io.LimitReader(resp.Body, limiteRespuesta)).Decode(&cuerpo); err != nil {
-		return nil, fmt.Errorf("%w: %v", ErrExterno, err)
+	if err := leerJSONProveedor(resp, "listar productos", &cuerpo); err != nil {
+		return nil, err
 	}
 	return cuerpo.Productos, nil
 }

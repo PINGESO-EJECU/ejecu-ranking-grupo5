@@ -20,7 +20,14 @@ if (process.argv[2] === 'generated') {
     throw new Error('Contrato de ranking desactualizado: ejecutar pnpm codegen')
   if (/^  \/api\/v1\/ejemplos:/m.test(contrato))
     throw new Error('El contrato no debe exponer el módulo de ejemplo retirado')
-  const rutas = ['contracts', 'apps/web/src/api', 'apps/api/internal/repository']
+  const rutas = [
+    'contracts',
+    'apps/web/src/api',
+    'apps/api/internal/repository',
+    'apps/api/internal/clientes/productosapi',
+    'apps/api/internal/clientes/ventasapi',
+    'apps/api/internal/clientes/authapi',
+  ]
   ejecutar('git', ['diff', '--exit-code', 'HEAD', '--', ...rutas])
   const nuevos = ejecutar('git', [
     'ls-files',

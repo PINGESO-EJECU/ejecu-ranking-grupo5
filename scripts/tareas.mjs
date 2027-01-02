@@ -74,6 +74,7 @@ switch (process.argv[2]) {
     ejecutar('go', ['run', 'github.com/sqlc-dev/sqlc/cmd/sqlc@v1.29.0', 'generate'], api)
     break
   case 'codegen':
+    ejecutar('go', ['generate', './internal/clientes'], api)
     ejecutar('go', ['run', 'github.com/sqlc-dev/sqlc/cmd/sqlc@v1.29.0', 'generate'], api)
     mkdirSync('contracts', { recursive: true })
     writeFileSync(

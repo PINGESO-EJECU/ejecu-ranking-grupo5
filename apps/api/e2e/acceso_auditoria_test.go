@@ -65,23 +65,10 @@ func TestAccesoYAuditoriaBinarioReal(t *testing.T) {
 	}))
 	defer productos.Close()
 
-	ventas := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		if r.URL.Query().Get("desplazamiento") != "0" {
-			_ = json.NewEncoder(w).Encode([]any{})
-			return
-		}
-		_ = json.NewEncoder(w).Encode([]map[string]any{{
-			"id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "vendedor_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
-			"fecha": "2026-11-10T12:00:00Z", "medio_pago": "efectivo",
-			"estado": "confirmada", "total": 300,
-			"detalles": []map[string]any{{
-				"producto_id": "11111111-1111-4111-8111-111111111111", "nombre": "Café histórico",
-				"cantidad": 2, "precio_unitario": 150, "costo_unitario": 100, "subtotal": 300,
-			}},
-		}})
-	}))
-	defer ventas.Close()
+	venta := ventaConfirmada(idVenta1, "2026-11-10T12:00:00Z",
+		detalleVenta(idCafe, "Café histórico", 2, 150, 100),
+	)
+	ventas := servidorVentasG9(t, [][]map[string]any{{venta}}, nil)
 
 	base := baseDePrueba(t)
 	jwks, privada := servidorJWKSPrivado(t)

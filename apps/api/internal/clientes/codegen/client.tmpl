@@ -1,0 +1,42 @@
+type Client struct{ transporte.Client }
+
+{{range . -}}
+{{$op := . -}}
+{{$id := .OperationId -}}
+{{$args := genParamArgs .PathParams -}}
+{{$ruta := genParamFmtString .Path -}}
+{{if or .HeaderParams .CookieParams -}}
+{{/* No ignorar parámetros adicionales si un proveedor cambia su contrato. */}}
+var _ = OperacionConHeadersOCookiesNoImplementada
+{{end -}}
+{{if .HasBody -}}
+{{if or .PathParams .QueryParams -}}
+var _ = OperacionConCuerpoYParametrosNoImplementada
+{{end -}}
+{{range .Bodies -}}
+{{if .IsJSON -}}
+func (c Client) {{$id}}{{.Suffix}}(ctx context.Context, body {{$id}}{{.NameTag}}RequestBody, editar transporte.Editor) (*http.Response, error) {
+    return c.Solicitar(ctx, {{printf "%q" $op.Method}}, {{printf "%q" $op.Path}}, nil, body, editar)
+}
+{{else -}}
+var _ = OperacionConCuerpoNoJSONNoImplementada
+{{end -}}
+{{end -}}
+{{else -}}
+func (c Client) {{$id}}(ctx context.Context{{$args}}{{if .QueryParams}}, params {{$id}}Params{{end}}, editar transporte.Editor) (*http.Response, error) {
+    {{if .QueryParams -}}
+    consulta := make(url.Values)
+    {{range .QueryParams -}}
+    {{if .ZeroValueIsNil -}}
+    var _ = ParametroDeConsultaNoEscalarNoImplementado
+    {{else if .HasOptionalPointer -}}
+    transporte.Agregar(consulta, {{printf "%q" .ParamName}}, params.{{.GoName}})
+    {{else -}}
+    consulta.Set({{printf "%q" .ParamName}}, fmt.Sprint(params.{{.GoName}}))
+    {{end -}}
+    {{end -}}
+    {{end -}}
+    return c.Solicitar(ctx, {{printf "%q" .Method}}, {{if .PathParams}}fmt.Sprintf({{printf "%q" $ruta}}{{range .PathParams}}, url.PathEscape(fmt.Sprint({{.GoVariableName}})){{end}}){{else}}{{printf "%q" .Path}}{{end}}, {{if .QueryParams}}consulta{{else}}nil{{end}}, nil, editar)
+}
+{{end -}}
+{{end}}

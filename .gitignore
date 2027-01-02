@@ -13,3 +13,4 @@ test-results/
 *.exe
 comentarios.md
 OrganizacionGruposPingeso-Rubrica_18_11-MICROSERVICIOS.pdf
+/apps/web/dist-ui/

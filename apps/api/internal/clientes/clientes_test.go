@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"slices"
+	"strings"
 	"testing"
 	"time"
 )
@@ -75,136 +77,74 @@ func TestClienteProductosDevuelveErrExterno(t *testing.T) {
 	}
 }
 
-func TestClienteVentasPaginaHastaLaUltimaPagina(t *testing.T) {
+func TestClienteVentasPaginaYLeeCostoHistorico(t *testing.T) {
 	desde := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
-	hasta := time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC)
-	pagina := time.Date(2026, 12, 15, 12, 0, 0, 0, time.UTC)
-
-	llamadas := 0
+	hasta := desde.AddDate(0, 1, 0)
+	const id = "11111111-1111-4111-8111-111111111111"
+	const anulada = "22222222-2222-4222-8222-222222222222"
+	const fuera = "33333333-3333-4333-8333-333333333333"
+	var paginas, detalles []string
+	resumen := func(id, estado string, fecha time.Time) map[string]any {
+		return map[string]any{"id": id, "estado": estado, "fecha": fecha}
+	}
 	servidor := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		llamadas++
-		desplazamiento := r.URL.Query().Get("desplazamiento")
-		cantidad := 1
-		if desplazamiento == "0" {
-			cantidad = 100
-		}
-		lote := make([]Venta, 0, cantidad)
-		for i := 0; i < cantidad; i++ {
-			lote = append(lote, Venta{ID: fmt.Sprintf("v-%d-%d", llamadas, i), Fecha: pagina, Estado: "confirmada"})
-		}
 		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(lote)
-	}))
-	defer servidor.Close()
-
-	cliente := NuevoClienteVentas(servidor.URL)
-	ventas, err := cliente.ListarPeriodo(context.Background(), desde, hasta)
-	if err != nil {
-		t.Fatalf("ListarPeriodo devolvió error: %v", err)
-	}
-	if llamadas != 2 {
-		t.Fatalf("se esperaban 2 llamadas, se hicieron %d", llamadas)
-	}
-	if len(ventas) != 101 {
-		t.Fatalf("se esperaban 101 ventas, se obtuvieron %d", len(ventas))
-	}
-}
-
-func TestClienteVentasDeduplicaVentasEntrePaginas(t *testing.T) {
-	desde := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
-	hasta := time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC)
-	enPeriodo := time.Date(2026, 12, 15, 12, 0, 0, 0, time.UTC)
-
-	llamadas := 0
-	servidor := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		llamadas++
-		lote := make([]Venta, 0, 1)
-		if r.URL.Query().Get("desplazamiento") == "0" {
-			for i := 0; i < 99; i++ {
-				lote = append(lote, Venta{ID: fmt.Sprintf("v-%d", i), Fecha: enPeriodo, Estado: "confirmada"})
+		if r.Header.Get("Authorization") != "Bearer prueba" || r.Header.Get("X-Request-Id") != "req-9" {
+			t.Error("no se propagó la credencial de G9")
+		}
+		if r.URL.Path == "/api/ventas" {
+			q := r.URL.Query()
+			paginas = append(paginas, q.Get("pagina"))
+			if q.Get("desde") != desde.Format(time.RFC3339) || q.Get("hasta") != hasta.Format(time.RFC3339) || q.Get("tamano") != "100" {
+				t.Errorf("parámetros inesperados: %s", q.Encode())
 			}
-			lote = append(lote, Venta{ID: "repetida", Fecha: enPeriodo, Estado: "confirmada"})
-		} else {
-			lote = append(lote, Venta{ID: "repetida", Fecha: enPeriodo, Estado: "confirmada"})
+			items := []map[string]any{resumen(id, "emitida", desde)}
+			if q.Get("pagina") == "1" {
+				_ = json.NewEncoder(w).Encode(map[string]any{"pagina": 1, "tamano": 100, "total": 101, "items": items})
+				return
+			}
+			items = append(items, resumen(anulada, "anulada", desde), resumen(fuera, "confirmada", hasta))
+			_ = json.NewEncoder(w).Encode(map[string]any{"pagina": 2, "tamano": 100, "total": 101, "items": items})
+			return
 		}
-		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(lote)
+		detalles = append(detalles, strings.TrimPrefix(r.URL.Path, "/api/ventas/"))
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"id": id, "estado": "confirmada", "fecha": desde, "total": 500,
+			"detalles": []map[string]any{{"producto_id": id, "cantidad": 2, "precio_unitario": 250, "costo_unitario": 125, "subtotal": 500}},
+		})
 	}))
 	defer servidor.Close()
 
-	cliente := NuevoClienteVentas(servidor.URL)
-	ventas, err := cliente.ListarPeriodo(context.Background(), desde, hasta)
+	ctx := ConCredencial(context.Background(), Credencial{Token: "prueba", RequestID: "req-9"})
+	ventas, err := NuevoClienteVentas(servidor.URL).ListarPeriodo(ctx, desde, hasta)
 	if err != nil {
-		t.Fatalf("ListarPeriodo devolvió error: %v", err)
+		t.Fatal(err)
 	}
-	if llamadas != 2 {
-		t.Fatalf("se esperaban 2 llamadas, se hicieron %d", llamadas)
+	if !slices.Equal(paginas, []string{"1", "2"}) || !slices.Equal(detalles, []string{id}) {
+		t.Fatalf("páginas %v, detalles %v", paginas, detalles)
 	}
-	repetidas := 0
-	for _, venta := range ventas {
-		if venta.ID == "repetida" {
-			repetidas++
-		}
-	}
-	if len(ventas) != 100 || repetidas != 1 {
-		t.Fatalf("se esperaban 100 ventas sin duplicados, se obtuvieron %d con %d repetidas", len(ventas), repetidas)
-	}
-}
-
-func TestClienteVentasCortaAlSuperarElPeriodo(t *testing.T) {
-	desde := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
-	hasta := time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC)
-	enPeriodo := time.Date(2026, 12, 15, 12, 0, 0, 0, time.UTC)
-	anterior := time.Date(2026, 11, 15, 12, 0, 0, 0, time.UTC)
-
-	llamadas := 0
-	servidor := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		llamadas++
-		lote := make([]Venta, 0, 100)
-		for i := 0; i < 99; i++ {
-			lote = append(lote, Venta{ID: fmt.Sprintf("v-%d", i), Fecha: enPeriodo, Estado: "confirmada"})
-		}
-		lote = append(lote, Venta{ID: "vieja", Fecha: anterior, Estado: "confirmada"})
-		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(lote)
-	}))
-	defer servidor.Close()
-
-	cliente := NuevoClienteVentas(servidor.URL)
-	ventas, err := cliente.ListarPeriodo(context.Background(), desde, hasta)
-	if err != nil {
-		t.Fatalf("ListarPeriodo devolvió error: %v", err)
-	}
-	if llamadas != 1 {
-		t.Fatalf("se esperaba 1 llamada, se hicieron %d", llamadas)
-	}
-	if len(ventas) != 99 {
-		t.Fatalf("se esperaban 99 ventas, se obtuvieron %d", len(ventas))
-	}
-}
-
-func TestClienteVentasExcluyeElExtremoSuperior(t *testing.T) {
-	desde := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
-	hasta := time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC)
-	enPeriodo := time.Date(2026, 12, 20, 12, 0, 0, 0, time.UTC)
-
-	servidor := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		lote := []Venta{
-			{ID: "borde", Fecha: hasta, Estado: "confirmada"},
-			{ID: "dentro", Fecha: enPeriodo, Estado: "confirmada"},
-		}
-		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(lote)
-	}))
-	defer servidor.Close()
-
-	cliente := NuevoClienteVentas(servidor.URL)
-	ventas, err := cliente.ListarPeriodo(context.Background(), desde, hasta)
-	if err != nil {
-		t.Fatalf("ListarPeriodo devolvió error: %v", err)
-	}
-	if len(ventas) != 1 || ventas[0].ID != "dentro" {
+	if len(ventas) != 1 || len(ventas[0].Detalles) != 1 || ventas[0].Detalles[0].CostoUnitario != 125 {
 		t.Fatalf("ventas inesperadas: %+v", ventas)
+	}
+}
+
+func TestClienteVentasDescartaResultadoParcialSiFallaElDetalle(t *testing.T) {
+	desde := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
+	const id = "11111111-1111-4111-8111-111111111111"
+	servidor := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/api/ventas" {
+			w.WriteHeader(http.StatusServiceUnavailable)
+			return
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"pagina": 1, "tamano": 100, "total": 1,
+			"items": []map[string]any{{"id": id, "estado": "confirmada", "fecha": desde}},
+		})
+	}))
+	defer servidor.Close()
+	ventas, err := NuevoClienteVentas(servidor.URL).ListarPeriodo(context.Background(), desde, desde.Add(time.Hour))
+	if !errors.Is(err, ErrExterno) || ventas != nil {
+		t.Fatalf("se esperaba error sin datos parciales, ventas=%+v error=%v", ventas, err)
 	}
 }
 

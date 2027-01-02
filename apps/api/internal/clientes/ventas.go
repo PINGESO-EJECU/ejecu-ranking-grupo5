@@ -94,11 +94,12 @@ func (c *ClienteVentas) ListarPeriodo(ctx context.Context, desde, hasta time.Tim
 				}
 			}
 		}
-		if int64(pagina)*int64(lote.Tamano) >= int64(lote.Total) {
-			return ventas, nil
-		}
-		if lote.Items == nil || len(*lote.Items) == 0 {
+		hastaPaginaAnterior := int64(pagina-1) * int64(lote.Tamano)
+		if (lote.Items == nil || len(*lote.Items) == 0) && hastaPaginaAnterior < int64(lote.Total) {
 			return nil, fmt.Errorf("%w: página vacía antes del fin del listado de G9", ErrExterno)
+		}
+		if hastaPaginaAnterior+int64(lote.Tamano) >= int64(lote.Total) {
+			return ventas, nil
 		}
 	}
 

@@ -2,15 +2,11 @@ package clientes
 
 import (
 	"context"
-
 	"errors"
 	"fmt"
 
-	"net/http"
-	"strings"
-	"time"
-
 	"github.com/danieldiaz77-LAB/pingeso-grupo5/apps/api/internal/clientes/productosapi"
+	"github.com/danieldiaz77-LAB/pingeso-grupo5/apps/api/internal/clientes/transporte"
 )
 
 const limiteRespuesta = 8 << 20
@@ -40,13 +36,12 @@ type ClienteProductos struct {
 
 func NuevoClienteProductos(baseURL string) *ClienteProductos {
 	return &ClienteProductos{api: productosapi.Client{
-		Server: strings.TrimRight(baseURL, "/") + "/",
-		Client: &http.Client{Timeout: 5 * time.Second},
+		Client: transporte.Nuevo(baseURL),
 	}}
 }
 
 func (c *ClienteProductos) Listar(ctx context.Context) ([]Producto, error) {
-	resp, err := c.api.ListarProductos(ctx, nil, editarSolicitudProveedor)
+	resp, err := c.api.ListarProductos(ctx, productosapi.ListarProductosParams{}, editarSolicitudProveedor)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %v", ErrExterno, err)
 	}

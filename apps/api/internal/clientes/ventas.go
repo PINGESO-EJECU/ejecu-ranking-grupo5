@@ -6,10 +6,9 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-
-	"strings"
 	"time"
 
+	"github.com/danieldiaz77-LAB/pingeso-grupo5/apps/api/internal/clientes/transporte"
 	"github.com/danieldiaz77-LAB/pingeso-grupo5/apps/api/internal/clientes/ventasapi"
 )
 
@@ -43,8 +42,7 @@ type ClienteVentas struct {
 
 func NuevoClienteVentas(baseURL string) *ClienteVentas {
 	return &ClienteVentas{api: ventasapi.Client{
-		Server: strings.TrimRight(baseURL, "/") + "/",
-		Client: &http.Client{Timeout: 5 * time.Second},
+		Client: transporte.Nuevo(baseURL),
 	}}
 }
 
@@ -57,7 +55,7 @@ func (c *ClienteVentas) ListarPeriodo(ctx context.Context, desde, hasta time.Tim
 	tamano := int32(tamanoPaginaVentas)
 
 	for pagina := int32(1); pagina <= maximoPaginasVentas; pagina++ {
-		resp, err := c.api.ListarVentas(ctx, &ventasapi.ListarVentasParams{
+		resp, err := c.api.ListarVentas(ctx, ventasapi.ListarVentasParams{
 			Desde: &inicio, Hasta: &fin, Pagina: &pagina, Tamano: &tamano,
 		}, editarSolicitudProveedor)
 		if err != nil {

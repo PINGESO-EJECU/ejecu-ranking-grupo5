@@ -1,0 +1,18 @@
+package: authapi
+output: authapi/cliente.gen.go
+generate:
+  models: true
+  client: true
+additional-imports:
+  - alias: transporte
+    package: github.com/danieldiaz77-LAB/pingeso-grupo5/apps/api/internal/clientes/transporte
+output-options:
+  user-templates:
+    client.tmpl: codegen/client.tmpl
+    client-with-responses.tmpl: codegen/client-with-responses.tmpl
+  exclude-schemas:
+    - ErrorDetail
+    - ErrorModel
+  include-operation-ids:
+    - iniciar-sesion
+    - obtener-jwks

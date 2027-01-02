@@ -103,11 +103,7 @@ func TestAutenticacionBinarioReal(t *testing.T) {
 		_, _ = w.Write([]byte(`{"productos":[],"total":0}`))
 	}))
 	defer productos.Close()
-	ventas := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`[]`))
-	}))
-	defer ventas.Close()
+	ventas := servidorVentasG9(t, nil, nil)
 
 	base := baseDePrueba(t)
 	jwks, privada := servidorJWKSPrivado(t)

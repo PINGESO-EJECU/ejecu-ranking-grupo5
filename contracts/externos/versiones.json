@@ -1,0 +1,21 @@
+{
+  "g3": {
+    "archivo": "grupo-3-productos.yaml",
+    "release": "v0.1.0",
+    "commit": "5e9b4a968991679995286702f210e3b7e88ac4a3",
+    "origen": "https://github.com/PINGESO-EJECU/ejecu-productos/releases/download/v0.1.0/productos.yaml"
+  },
+  "g9": {
+    "archivo": "grupo-9-ventas.yaml",
+    "release": null,
+    "commit": "7e06a04df99510f2f1158ce0a947ac0a5a96d2cb",
+    "estado": "provisional; pendiente confirmación del release de G9",
+    "origen": "https://raw.githubusercontent.com/PINGESO-EJECU/ejecu-registro-ventas/7e06a04df99510f2f1158ce0a947ac0a5a96d2cb/contracts/openapi.yaml"
+  },
+  "g6": {
+    "archivo": "grupo-6-auth.yaml",
+    "release": "sha-e5b16c1",
+    "commit": "e5b16c1d1f5d90c3f9f8c2eec0b960cf7f81e90b",
+    "origen": "https://github.com/PINGESO-EJECU/ejecu-microservicio-BT-grupo6/releases/download/sha-e5b16c1/openapi.yaml"
+  }
+}
